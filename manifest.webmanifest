@@ -1,0 +1,15 @@
+{
+  "name": "JJK Family Travel Hub",
+  "short_name": "JJK Travel",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f6efff",
+  "theme_color": "#e9d9ff",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
