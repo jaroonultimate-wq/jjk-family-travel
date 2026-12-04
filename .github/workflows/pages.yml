@@ -5,6 +5,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
   pages: write
   id-token: write
 concurrency:
@@ -22,5 +23,24 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: '.'
+          name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Verify unique artifact is visible to Pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          for i in $(seq 1 15); do
+            count=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" --jq ".artifacts | map(select(.name == \"$ARTIFACT\" and .expired == false)) | length" || echo 0)
+            if [ "$count" = 1 ]; then
+              echo "Unique artifact visible: $ARTIFACT"
+              sleep 10
+              exit 0
+            fi
+            sleep 8
+          done
+          echo "::error::Pages artifact did not become visible"
+          exit 1
       - id: deployment
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
