@@ -20,6 +20,47 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
+      - name: Bundle and validate Universal activity photos
+        run: |
+          python -m pip install Pillow
+          python - <<'PY'
+          import pathlib, re, json, hashlib, urllib.request, io, time, concurrent.futures
+          from PIL import Image, ImageOps
+          root=pathlib.Path('universal')
+          p=root/'index.html'
+          h=p.read_text()
+          paths=list(dict.fromkeys(list(json.loads(re.search(r'const photos=(\{.*?\}),zonePhotos',h).group(1)).values())+list(json.loads(re.search(r'Object.assign\(photos,(\{.*?\})\);',h).group(1)).values())))
+          (root/'photos').mkdir(exist_ok=True)
+          def get(path):
+              for attempt in range(2):
+                  try:
+                      req=urllib.request.Request('https://www.universalbeijingresort.com/sites/default/files/'+path,headers={'User-Agent':'Mozilla/5.0'})
+                      with urllib.request.urlopen(req,timeout=15) as res: raw=res.read(20000000)
+                      im=ImageOps.exif_transpose(Image.open(io.BytesIO(raw))).convert('RGB')
+                      im.load()
+                      if im.width<100 or im.height<60: raise ValueError('small image')
+                      im.thumbnail((1000,750))
+                      name='photos/'+hashlib.sha256(path.encode()).hexdigest()[:16]+'.webp'
+                      im.save(root/name,'WEBP',quality=82)
+                      with Image.open(root/name) as check: check.verify()
+                      return path,name
+                  except Exception as e: print('Retry',path,str(e),flush=True)
+              return path,None
+          with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool: mapping={k:v for k,v in pool.map(get,paths) if v}
+          print('Verified bundled photos:',len(mapping),'/',len(paths),flush=True)
+          h=h.replace('function photoCard(v){','const bundledPhotos='+json.dumps(mapping)+';function photoCard(v){').replace('img.src=base+path','img.src=bundledPhotos[path]||base+path').replace('map(path=>base+path),cache','map(path=>bundledPhotos[path]?new URL(bundledPhotos[path],location.href).href:base+path),cache')
+          h=h.replace("const photoCache='universal-photo-v7'","const photoCache='universal-photo-v8'")
+          p.write_text(h)
+          sw=root/'sw.js'
+          s=sw.read_text().replace('universal-photo-v7','universal-photo-v8').replace("'./icon.svg']","'./icon.svg',"+','.join(json.dumps('./'+v) for v in mapping.values())+"]" if mapping else "'./icon.svg']")
+          sw.write_text(s)
+          assert all((root/v).is_file() for v in mapping.values())
+          PY
+      - name: Check Universal JavaScript
+        run: |
+          python -c "import re,pathlib; pathlib.Path('/tmp/universal.js').write_text(re.search(r'<script>(.*?)</script>',pathlib.Path('universal/index.html').read_text(),re.S).group(1))"
+          node --check /tmp/universal.js
+          node --check universal/sw.js
       - uses: actions/upload-pages-artifact@v3
         with:
           path: '.'
