@@ -15,6 +15,25 @@ def request(req):
             if e.code not in (429,503) or attempt==4: raise
             delay=e.headers.get('Retry-After','')
             time.sleep(min(120,max(15, int(delay) if delay.isdigit() else 15*2**attempt)))
+def openverse(q):
+    try:
+        params={'q':q,'license':'cc0,pdm,by,by-sa','category':'photograph','excluded_source':'wikimedia','page_size':8,'mature':'false'}
+        headers={'User-Agent':'JJKFamilyTravel/1.0'}
+        with urllib.request.urlopen(urllib.request.Request('https://api.openverse.org/v1/images/?'+urllib.parse.urlencode(params),headers=headers),timeout=12) as r:
+            rows=json.load(r).get('results',[])
+        for v in rows[:5]:
+            try:
+                if v.get('license') not in ('cc0','pdm','by','by-sa'):continue
+                if not v.get('foreign_landing_url') or not v.get('license_url'):continue
+                with urllib.request.urlopen(urllib.request.Request(v['url'],headers=headers),timeout=8) as r:raw=r.read(8000000)
+                im=ImageOps.exif_transpose(Image.open(io.BytesIO(raw))).convert('RGB');im.load()
+                if im.width<200 or im.height<150:continue
+                im.thumbnail((640,480));name=hashlib.sha256(q.encode()).hexdigest()[:16]+'.webp';im.save(root/name,'WEBP',quality=82)
+                with Image.open(root/name) as check:check.verify()
+                return {'file':name,'title':v.get('title') or q,'artist':v.get('creator') or 'Unknown','license':v['license']+' '+str(v.get('license_version') or '')+' '+v['license_url']+' (resized WebP)','url':v['foreign_landing_url']}
+            except Exception as e:print('Openverse candidate skipped',q,str(e),flush=True)
+    except Exception as e:print('Openverse unavailable',q,str(e),flush=True)
+    return None
 def get(q):
     old=cached.get(q)
     if old and (root/old['file']).is_file():
@@ -22,6 +41,9 @@ def get(q):
             with Image.open(root/old['file']) as im: im.verify()
             return q,old
         except Exception: pass
+    alternate=openverse(q)
+    if alternate:return q,alternate
+    if os.getenv('FOOD_FAST')=='1':return q,None
     try:
         params={'action':'query','generator':'search','gsrsearch':q+' filetype:bitmap','gsrnamespace':6,'gsrlimit':5,'prop':'imageinfo','iiprop':'url|extmetadata','iiurlwidth':640,'format':'json'}
         req=urllib.request.Request('https://commons.wikimedia.org/w/api.php?'+urllib.parse.urlencode(params),headers={'User-Agent':'JJKFamilyTravel/1.0 (public travel guide; Wikimedia image attribution)'})
