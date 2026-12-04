@@ -71,6 +71,7 @@ jobs:
       - name: Recover previously published food photos
         env:
           GH_TOKEN: ${{ github.token }}
+        continue-on-error: true
         run: |
           mkdir -p /tmp/food-recovery
           gh run download 47394393540 -n github-pages-47394393540-1 -D /tmp/food-recovery
@@ -85,48 +86,7 @@ jobs:
               old=t.extractfile(files['travel/index.html']).read().decode()
               mapping=json.loads(re.search(r'const foodPhotos=(\{.*?\});',old).group(1))
           script=pathlib.Path('scripts/bundle_food_photos.py').read_text()
-          queries=json.loads(re.search(r'^queries=(\{.*\})
-        env:
-          FOOD_CACHE_ONLY: '1'
-        run: python scripts/bundle_food_photos.py
-      - name: Check Universal JavaScript
-        run: |
-          python -c "import re,pathlib; pathlib.Path('/tmp/universal.js').write_text(re.search(r'<script>(.*?)</script>',pathlib.Path('universal/index.html').read_text(),re.S).group(1))"
-          node --check /tmp/universal.js
-          node --check universal/sw.js
-          python -c "import re,pathlib; [(pathlib.Path('/tmp')/(str(i)+'.js')).write_text(re.search(r'<script>(.*?)</script>',pathlib.Path(p).read_text(),re.S).group(1)) for i,p in enumerate(['index.html','travel/index.html','friends/index.html','friends/universal/index.html'])]"
-          for i in 0 1 2 3; do node --check /tmp/$i.js || exit 1; done
-      - name: Browser smoke tests
-        run: |
-          npm install --no-save playwright
-          npx playwright install --with-deps chromium
-          python -m http.server 8765 >/tmp/wallet-http.log 2>&1 &
-          node scripts/wallet-smoke.cjs
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: '.'
-          name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
-      - name: Verify unique artifact is visible to Pages
-        env:
-          GH_TOKEN: ${{ github.token }}
-          ARTIFACT: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
-        run: |
-          for i in $(seq 1 15); do
-            count=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" --jq ".artifacts | map(select(.name == \"$ARTIFACT\" and .expired == false)) | length" || echo 0)
-            if [ "$count" = 1 ]; then
-              echo "Unique artifact visible: $ARTIFACT"
-              sleep 10
-              exit 0
-            fi
-            sleep 8
-          done
-          echo "::error::Pages artifact did not become visible"
-          exit 1
-      - id: deployment
-        uses: actions/deploy-pages@v4
-        with:
-          artifact_name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
-,script,re.M).group(1))
+          queries=json.loads(next(line[8:] for line in script.splitlines() if line.startswith('queries=')))
           meta=root/'metadata.json'
           try: cache=json.loads(meta.read_text())
           except Exception: cache={}
@@ -135,7 +95,6 @@ jobs:
           meta.write_text(json.dumps(cache,ensure_ascii=False))
           print('Recovered',len(cache),'food image categories')
           PY
-        continue-on-error: true
       - name: Bundle food reference photos
         env:
           FOOD_CACHE_ONLY: '1'
@@ -153,6 +112,7 @@ jobs:
           npx playwright install --with-deps chromium
           python -m http.server 8765 >/tmp/wallet-http.log 2>&1 &
           node scripts/wallet-smoke.cjs
+          rm -rf node_modules
       - uses: actions/upload-pages-artifact@v3
         with:
           path: '.'
