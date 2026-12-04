@@ -97,7 +97,7 @@ jobs:
           PY
       - name: Bundle food reference photos
         env:
-          FOOD_CACHE_ONLY: '1'
+          FOOD_FAST: '1'
         run: python scripts/bundle_food_photos.py
       - name: Check Universal JavaScript
         run: |
