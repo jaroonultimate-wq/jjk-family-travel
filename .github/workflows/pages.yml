@@ -55,6 +55,11 @@ jobs:
           s=sw.read_text().replace('universal-photo-v7','universal-photo-v8').replace("'./icon.svg']","'./icon.svg',"+','.join(json.dumps('./'+v) for v in mapping.values())+"]" if mapping else "'./icon.svg']")
           sw.write_text(s)
           assert all((root/v).is_file() for v in mapping.values())
+          friends=pathlib.Path('friends/universal/index.html')
+          if friends.exists():
+              friends.write_text(friends.read_text().replace('const photoFiles={};','const photoFiles='+json.dumps({k:v.split('/')[-1] for k,v in mapping.items()})+';'))
+              fs=pathlib.Path('friends/sw.js')
+              fs.write_text(fs.read_text().replace("'./manifest.webmanifest']","'./manifest.webmanifest',"+','.join(json.dumps('../universal/'+v) for v in mapping.values())+"]" if mapping else "'./manifest.webmanifest']"))
           PY
       - name: Check Universal JavaScript
         run: |
