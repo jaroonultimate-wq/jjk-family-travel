@@ -79,6 +79,12 @@ jobs:
           node --check universal/sw.js
           python -c "import re,pathlib; [(pathlib.Path('/tmp')/(str(i)+'.js')).write_text(re.search(r'<script>(.*?)</script>',pathlib.Path(p).read_text(),re.S).group(1)) for i,p in enumerate(['index.html','travel/index.html','friends/index.html','friends/universal/index.html'])]"
           for i in 0 1 2 3; do node --check /tmp/$i.js || exit 1; done
+      - name: Browser smoke tests
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+          python -m http.server 8765 >/tmp/wallet-http.log 2>&1 &
+          node scripts/wallet-smoke.cjs
       - uses: actions/upload-pages-artifact@v3
         with:
           path: '.'
