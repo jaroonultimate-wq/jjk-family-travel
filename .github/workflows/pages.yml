@@ -61,6 +61,13 @@ jobs:
               fs=pathlib.Path('friends/sw.js')
               fs.write_text(fs.read_text().replace("'./manifest.webmanifest']","'./manifest.webmanifest',"+','.join(json.dumps('../universal/'+v) for v in mapping.values())+"]" if mapping else "'./manifest.webmanifest']"))
           PY
+      - name: Restore food photo cache
+        uses: actions/cache@v4
+        with:
+          path: food-photos
+          key: food-photos-v2-${{ github.run_id }}
+          restore-keys: |
+            food-photos-v2-
       - name: Bundle food reference photos
         run: python scripts/bundle_food_photos.py
       - name: Check Universal JavaScript
