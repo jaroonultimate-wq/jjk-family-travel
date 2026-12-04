@@ -1,4 +1,4 @@
-import time,urllib.error
+import time,urllib.error,os
 import pathlib,json,urllib.request,urllib.parse,concurrent.futures,io,hashlib,re,html
 from PIL import Image,ImageOps
 queries={"Xihe Village Restaurant and Bar":"Peking duck","Saigon Mama":"Pho bo","Kowloon Icehouse":"Hong Kong French toast","Yulan Korean Barbecue":"Korean barbecue","Northeast People's iron pot stew":"Chinese iron pot stew","ค้นหาร้านเบเกอรี่ในเมือง":"Bakery bread","Wanda Jin Lobby Bar":"Afternoon tea pastries","Ji Café":"Chinese hot pot","Maru Korean Restaurant":"Korean bibimbap","Sheraton Lobby Lounge":"Coffee cup","Sanlitun MianGuan 2":"Chinese hand pulled noodles","Du Hsiao Yueh":"Danzai noodles","HEYTEA":"Fruit tea drink","Fei Niao Zhi Cha":"Matcha tea wagashi","Butterful & Creamorous":"Croissant","Bad Farmers":"Pain au chocolat","Tienstiens":"French patisserie cakes","Shengyongxing":"Peking duck","Jingzun":"Peking duck","Xiaohuangniu Soup Rice":"Korean beef soup rice","Sanmao Cake City":"Sponge cake","Yikou Changbai":"Caffe latte","President Yin":"Strawberry milk drink","Sichuan Leju":"Sichuan noodles","Xuewu Hotpot":"Chinese hot pot","Yunding Restaurant":"Hot tea cup","Haidilao":"Chinese hot pot","Baoyuan Dumplings":"Jiaozi dumplings","Ippudo":"Tonkotsu ramen","Jin Ding Xuan":"Dim sum","Hanmawu Soup Rice":"Korean beef soup rice","Bainian Stone Pot":"Dolsot bibimbap","Changbai Farmhouse Iron Pot Stew":"Chinese iron pot stew","Chalet BBQ":"Grilled meat charcoal","Market Café":"Buffet food"}
@@ -43,6 +43,10 @@ def get(q):
     return q,None
 results={}
 for q in dict.fromkeys(queries.values()):
+    if os.getenv('FOOD_CACHE_ONLY')=='1':
+        v=cached.get(q)
+        if v and (root/v['file']).is_file(): results[q]=v
+        continue
     _,v=get(q)
     results[q]=v
     if v:
