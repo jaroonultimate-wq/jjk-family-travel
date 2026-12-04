@@ -69,12 +69,16 @@ jobs:
           restore-keys: |
             food-photos-v2-
       - name: Bundle food reference photos
+        env:
+          FOOD_CACHE_ONLY: '1'
         run: python scripts/bundle_food_photos.py
       - name: Check Universal JavaScript
         run: |
           python -c "import re,pathlib; pathlib.Path('/tmp/universal.js').write_text(re.search(r'<script>(.*?)</script>',pathlib.Path('universal/index.html').read_text(),re.S).group(1))"
           node --check /tmp/universal.js
           node --check universal/sw.js
+          python -c "import re,pathlib; [(pathlib.Path('/tmp')/(str(i)+'.js')).write_text(re.search(r'<script>(.*?)</script>',pathlib.Path(p).read_text(),re.S).group(1)) for i,p in enumerate(['index.html','travel/index.html','friends/index.html','friends/universal/index.html'])]"
+          for i in 0 1 2 3; do node --check /tmp/$i.js || exit 1; done
       - uses: actions/upload-pages-artifact@v3
         with:
           path: '.'
