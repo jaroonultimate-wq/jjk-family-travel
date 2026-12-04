@@ -1,0 +1,61 @@
+name: Bundle Universal photos once
+on:
+  push:
+    paths:
+      - '.github/workflows/bundle-universal-photos.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install Pillow
+      - name: Download and compress official photo assets
+        run: |
+          python - <<'PY'
+          import pathlib, urllib.request, io, hashlib, json, concurrent.futures, re
+          from PIL import Image, ImageOps
+          root=pathlib.Path('universal')
+          index=root/'index.html'
+          html=index.read_text()
+          if 'universal-photo-v5' not in html:
+              raise SystemExit('Expected V5 source; refusing to overwrite a newer version')
+          paths=["2021-09/SING%20on%20tour_0.jpg","2021-09/WaterWorld%20Stunt%20Show.jpg","2021-09/Lights%20Camera%20Action%21.jpg","2021-09/Triwizard%20Spirit%20Rally_0.jpg","2021-09/Ollivanders%E2%84%A2_0.jpg","2021-09/Transformers-%20More%20than%20Meets%20the%20Eye_0.jpg","2021-09/Peach%20Tree%20of%20Heavenly%20Wisdom__0.jpg","2021-09/Despicable%20Me%20Minion%20Mayhem_0.jpg","2021-09/Jurassic%20World%20Adventure_0.jpg","2021-09/Transformers-%20Battle%20for%20the%20AllSpark_0.jpg","2021-09/Loop-Dee%20Doop-Dee_0.jpg","2021-09/Flight%20of%20the%20Hippogriff%E2%84%A2_0.jpg","2021-07/Lanterns%20of%20Legendary%20Legends%204.jpg","2021-09/Super%20Swirly_3.jpg","2021-07/Bumblebee%20Boogie.png_0.jpg","2021-07/Carousel%20of%20Kung%20Fu%20Heroes%204.jpg","2021-09/Po%27s%20Kung%20Fu%20Training%20Camp_0.jpg","2021-09/Decepticoaster_0.jpg","2021-09/Harry%20Potter%20and%20the%20Forbidden%20Journey%E2%84%A2_0.jpg","2021-01/Hollywood.jpg","2025-09/minionland_web_cover_D_20240621.jpg","2020-12/HP.jpg","2021-01/TF.jpg","2020-12/KFP.jpg","2021-01/JW.jpg","2021-01/WW.jpg","2022-01/%5BNEW%5DUntrainable%E4%B8%8D%E5%8F%AF%E9%A9%AF%E6%9C%8D041920x843-min.jpg","2021-09/Jurasssic%20Flyer1.jpg","2021-08/parade1_1.jpg"]
+          assets=root/'photos'
+          assets.mkdir(exist_ok=True)
+          def download(path):
+              req=urllib.request.Request('https://www.universalbeijingresort.com/sites/default/files/'+path,headers={'User-Agent':'Mozilla/5.0'})
+              with urllib.request.urlopen(req,timeout=25) as response:
+                  data=response.read(20_000_000)
+              image=ImageOps.exif_transpose(Image.open(io.BytesIO(data))).convert('RGB')
+              image.thumbnail((900,600))
+              name='photos/'+hashlib.sha256(path.encode()).hexdigest()[:16]+'.webp'
+              image.save(root/name,'WEBP',quality=76)
+              return path,name
+          with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+              mapping=dict(pool.map(download,paths))
+          assert len(mapping)==len(paths)
+          html=html.replace('function photoCard(v){','const localPhotos='+json.dumps(mapping)+';function photoCard(v){')
+          html=html.replace('img.src=base+path','img.src=localPhotos[path]')
+          start=html.index("if('serviceWorker'in navigator){(async()=>")
+          html=html[:start]+"""if('serviceWorker'in navigator){(async()=>{try{const reg=await navigator.serviceWorker.register('sw.js',{scope:'./'});await navigator.serviceWorker.ready;const cache=await caches.open('universal-bundled-v6');const urls=['./index.html',...Object.values(localPhotos)];let count=0;for(const url of urls){if(await cache.match(new URL(url,location.href)))count++} $('photostatus').textContent='ภาพรวมในแอป '+Object.keys(localPhotos).length+' ภาพ';$('status').textContent=count===urls.length&&reg.active?'พร้อมออฟไลน์ · ภาพครบ':'กำลังติดตั้งไฟล์ออฟไลน์ · เปิดออนไลน์อีกครั้งหากยังไม่ครบ';}catch{$('status').textContent='ยังไม่พร้อมออฟไลน์'}})()}else $('status').textContent='เบราว์เซอร์ไม่รองรับออฟไลน์';</script></html>"""
+          html=html.replace('ภาพจะโหลดอัตโนมัติ','ภาพรวมในแอป · V6')
+          index.write_text(html)
+          urls=['./','./index.html','./manifest.webmanifest','./icon.svg']+['./'+v for v in mapping.values()]
+          sw="const C='universal-bundled-v6';const ASSETS="+json.dumps(urls)+";self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting())));self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||!e.request.url.startsWith(self.registration.scope))return;e.respondWith(caches.open(C).then(async c=>{const hit=await c.match(e.request);if(hit)return hit;try{return await fetch(e.request)}catch{return e.request.mode==='navigate'?await c.match('./index.html'):Response.error()}}))});"
+          (root/'sw.js').write_text(sw)
+          print('Bundled',len(mapping),'photos, bytes:',sum(p.stat().st_size for p in assets.glob('*.webp')))
+          PY
+      - name: Commit bundled assets
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add universal/index.html universal/sw.js universal/photos/
+          git commit -m "Universal V6: bundle compressed photos for offline use"
+          git push
