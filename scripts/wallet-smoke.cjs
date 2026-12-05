@@ -10,11 +10,11 @@ const assert = require('node:assert/strict');
  const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
  const base='http://127.0.0.1:8765/'+path;
  await page.goto(base);await page.waitForSelector('#walletgrid button');
- assert.equal(await page.locator('#walletgrid button').count(),8);
+ assert.equal(await page.locator('#walletbar button').count(),5); assert.equal(await page.locator('#walletgrid .moregrid button').count(),8); assert(await page.locator('#walletgrid .quickgrid button').count()>=4);
  const groups=await page.evaluate(()=>walletGroups.map(g=>({page:g[0],ids:g[4].filter(id=>document.getElementById(id))})).filter(g=>g.ids.length));
  for(const g of groups){
  await page.evaluate(p=>walletGo(p),g.page);
- for(const id of g.ids)assert(await page.locator('#'+id).isVisible(),path+' hidden '+id);
+ for(const id of g.ids){await page.evaluate(([p,t])=>walletGo(p,t),[g.page,id]);assert(await page.locator('#'+id).isVisible(),path+' hidden '+id);for(const other of g.ids.filter(x=>x!==id))assert(!(await page.locator('#'+other).isVisible()),path+' unexpected visible '+other); }
  await page.evaluate(()=>walletGo('home'));
  }
  for(const id of ['today','hotels','trip-checklist','notice','weather']){
