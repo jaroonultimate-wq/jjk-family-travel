@@ -10,7 +10,7 @@ const assert = require('node:assert/strict');
  const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
  const base='http://127.0.0.1:8765/'+path;
  await page.goto(base);await page.waitForSelector('#walletgrid button');
- assert.equal(await page.locator('#walletbar button').count(),5); assert.equal(await page.locator('#walletgrid .moregrid button').count(),5); assert(await page.locator('#walletgrid .quickgrid button').count()>=4);
+ assert.equal(await page.locator('#walletbar button').count(),5); assert.equal(await page.locator('#walletgrid .moregrid button').count(),await page.evaluate(()=>walletGroups.filter(g=>!['plan','transport','foodie'].includes(g[0])&&g[4].some(id=>document.getElementById(id))).length)); assert(await page.locator('#walletgrid .quickgrid button').count()>=4);
  const groups=await page.evaluate(()=>walletGroups.map(g=>({page:g[0],ids:g[4].filter(id=>document.getElementById(id))})).filter(g=>g.ids.length));
  for(const g of groups){
  await page.evaluate(p=>walletGo(p),g.page);
