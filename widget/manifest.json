@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "version": "1.0.0",
+  "trips": [
+    {
+      "id": "china",
+      "start": "2026-12-16",
+      "end": "2026-12-24",
+      "title": "China Winter Trip"
+    },
+    {
+      "id": "japan",
+      "start": "2027-01-07",
+      "end": "2027-01-22",
+      "title": "Hokkaido Winter Trip"
+    }
+  ]
+}
