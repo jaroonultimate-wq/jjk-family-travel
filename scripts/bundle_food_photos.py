@@ -77,7 +77,7 @@ def get(q,venue):
     except Exception as e:print('Food photo unavailable',q,str(e))
     return q,None
 results={}
-for q in dict.fromkeys(queries.values()):
+for n,q in queries.items():
     if os.getenv('FOOD_CACHE_ONLY')=='1':
         v=cached.get(q)
         if v and (root/v['file']).is_file(): results[q]=v
@@ -87,7 +87,7 @@ for q in dict.fromkeys(queries.values()):
     if v:
         cached[q]=v
         cachefile.write_text(json.dumps(cached,ensure_ascii=False))
-    print('Food progress:',q,bool(v),flush=True)
+    print('Food progress:',n,bool(v),flush=True)
 mapping={n:results[q] for n,q in queries.items() if results.get(q)}
 print('Food photos bundled:',len(mapping),'/',len(queries),flush=True)
 for path in ['travel/index.html','friends/index.html']:
