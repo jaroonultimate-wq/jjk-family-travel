@@ -15,7 +15,14 @@ def request(req):
             if e.code not in (429,503) or attempt==4: raise
             delay=e.headers.get('Retry-After','')
             time.sleep(min(120,max(15, int(delay) if delay.isdigit() else 15*2**attempt)))
-def openverse(q):
+def venue_tokens(name):
+    return [t.lower() for t in re.findall(r'[a-z0-9]{4,}',name) if t.lower() not in {'restaurant','beijing','changbaishan','sanlitun','resort','china','cafe','coffee','korean','chinese'}]
+def venue_match(identity,name):
+    tokens=venue_tokens(name)
+    if not tokens:return False
+    hits=sum(1 for t in set(tokens) if t in identity.lower())
+    return hits>=min(2,len(set(tokens)))
+def openverse(q,venue):
     try:
         params={'q':q,'license':'cc0,pdm,by,by-sa','category':'photograph','excluded_source':'wikimedia','page_size':8,'mature':'false'}
         headers={'User-Agent':'JJKFamilyTravel/1.0'}
@@ -25,8 +32,7 @@ def openverse(q):
             try:
                 # Only accept a result whose title or source page identifies the exact venue.
                 identity=' '.join([str(v.get('title') or ''),str(v.get('foreign_landing_url') or ''),str(v.get('creator') or '')]).lower()
-                tokens=[t.lower() for t in re.findall(r'[a-z0-9]{4,}',q) if t.lower() not in {'restaurant','beijing','changbaishan','sanlitun','resort','china','cafe','coffee'}]
-                if not tokens or not any(t in identity for t in tokens): continue
+                if not venue_match(identity,venue): continue
                 if v.get('license') not in ('cc0','pdm','by','by-sa'):continue
                 if not v.get('foreign_landing_url') or not v.get('license_url'):continue
                 with urllib.request.urlopen(urllib.request.Request(v['url'],headers=headers),timeout=8) as r:raw=r.read(8000000)
@@ -38,14 +44,14 @@ def openverse(q):
             except Exception as e:print('Openverse candidate skipped',q,str(e),flush=True)
     except Exception as e:print('Openverse unavailable',q,str(e),flush=True)
     return None
-def get(q):
+def get(q,venue):
     old=cached.get(q)
     if old and (root/old['file']).is_file():
         try:
             with Image.open(root/old['file']) as im: im.verify()
             return q,old
         except Exception: pass
-    alternate=openverse(q)
+    alternate=openverse(q,venue)
     if alternate:return q,alternate
     if os.getenv('FOOD_FAST')=='1':return q,None
     try:
@@ -56,8 +62,7 @@ def get(q):
             try:
                 # Reject generic food photos: the Commons file title must identify this venue.
                 title=p.get('title','').lower()
-                tokens=[t.lower() for t in re.findall(r'[a-z0-9]{4,}',q) if t.lower() not in {'restaurant','beijing','changbaishan','sanlitun','resort','china','cafe','coffee'}]
-                if not tokens or not any(t in title for t in tokens): continue
+                if not venue_match(title,venue): continue
                 i=p['imageinfo'][0];m=i['extmetadata'];lic=m.get('LicenseShortName',{}).get('value','')
                 if not (lic.startswith('CC BY') or lic in ['CC0','Public domain']):continue
                 if not i.get('thumburl'):continue
@@ -77,7 +82,7 @@ for q in dict.fromkeys(queries.values()):
         v=cached.get(q)
         if v and (root/v['file']).is_file(): results[q]=v
         continue
-    _,v=get(q)
+    _,v=get(q,n)
     results[q]=v
     if v:
         cached[q]=v
