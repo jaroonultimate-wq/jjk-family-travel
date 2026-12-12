@@ -46,7 +46,7 @@ def openverse(q,venue):
     return None
 def get(q,venue):
     old=cached.get(q)
-    if old and (root/old['file']).is_file():
+    if old and old.get('venue_query')==q and (root/old['file']).is_file():
         try:
             with Image.open(root/old['file']) as im: im.verify()
             return q,old
@@ -80,11 +80,12 @@ results={}
 for n,q in queries.items():
     if os.getenv('FOOD_CACHE_ONLY')=='1':
         v=cached.get(q)
-        if v and (root/v['file']).is_file(): results[q]=v
+        if v and v.get('venue_query')==q and (root/v['file']).is_file(): results[q]=v
         continue
     _,v=get(q,n)
     results[q]=v
     if v:
+        v['venue_query']=q
         cached[q]=v
         cachefile.write_text(json.dumps(cached,ensure_ascii=False))
     print('Food progress:',n,bool(v),flush=True)
