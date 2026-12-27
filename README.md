@@ -5,4 +5,4 @@ Enable GitHub Pages: Settings → Pages → Source: GitHub Actions. The workflow
 
 Open https://jaroonultimate-wq.github.io/jjk-family-travel/ in Safari → Share → Add to Home Screen.
 
-This is a PWA shortcut, not a native iOS WidgetKit widget. LINE OA messaging is not yet integrated.
+This is a PWA shortcut, not a native iOS WidgetKit widget. Hokkaido plans sync from a family Google Sheet, with a LINE group bot.
