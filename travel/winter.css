@@ -40,3 +40,17 @@ body[data-trip=japan] .nearinfo{font-weight:700;margin:4px 0}
 body[data-trip=japan] .pinrow{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 body[data-trip=japan] #view .pinrow .pin{background:var(--c);color:#fff}
 body[data-trip=japan] .picked{display:inline-block;background:#bdefe0;color:#14584a;font-weight:700;padding:4px 12px;border-radius:999px;margin-bottom:6px}
+/* หน้าแรกแบบ "วันนี้" */
+.wallet-home-intro[hidden]{display:none!important}
+#tripnow{display:grid;gap:12px;margin-bottom:22px}
+#tripnow>button{justify-self:start;margin:0}
+.nowhero{min-height:270px;border:4px solid #fff;border-radius:28px;overflow:hidden;background:linear-gradient(180deg,#14203fcc,#14203f00 60%),url(../assets/hokkaido-cabins.jpg) 100% 100%/cover;box-shadow:0 12px 28px #6c8fb540}
+.nowhero>div{padding:18px 20px;color:#fff;text-shadow:0 2px 8px #0e1c3d99}
+.nowhero span{font-weight:700;font-size:14px}
+.nowhero h2{margin:2px 0 0;font-size:29px;line-height:1.3;color:#fff}
+.nowcard{border:1px solid var(--k1);border-radius:22px;padding:15px 17px;background:linear-gradient(145deg,var(--k2),#fff);color:#33435c}
+.nowcard small{display:block;font-weight:700;color:var(--k)}
+.nowcard strong{display:block;font-size:19px;line-height:1.45;margin-top:3px}
+.nowcard p{margin:4px 0 0;font-size:14px;color:#566580}
+.nowcard .pinrow{margin-top:10px}
+.nowcard.sky{--k:#1f5f9e;--k1:#bfe3ff;--k2:#ddf0ff}.nowcard.ice{--k:#5743a8;--k1:#d6ccff;--k2:#eee9ff}.nowcard.rose{--k:#a8325e;--k1:#ffc9da;--k2:#ffe8ef}.nowcard.mint{--k:#1b6e5c;--k1:#bdefe0;--k2:#e2faf3}.nowcard.warn{--k:#8a5a12;--k1:#ffe2ae;--k2:#fff4dc}

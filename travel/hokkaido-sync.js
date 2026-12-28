@@ -128,8 +128,43 @@ function dining(view){
  show();s.append(el('p','เวลาเปิดเช็ก 28 ธ.ค. 2026 และอาจเปลี่ยนในวันหยุด เช่น 11 ม.ค.','muted'),box);
  if(cfg){const n=field('text','ชื่อร้าน'),ci=field('text','เมือง'),me=field('text','เมนู'),li=field('url','ลิงก์ (ถ้ามี)'),by=field('text','ชื่อคนเพิ่ม'),f=el('div',null,'formgrid'),b=button('＋ เพิ่มร้านให้ทุกคนเห็น',async()=>{if(!n.value.trim())return n.focus();b.disabled=true;const m=await call({action:'addFood',item:{name:n.value,city:ci.value,menu:me.value,link:li.value,by:by.value}});b.disabled=false;alert(m||'กำลังซิงก์อยู่ ลองใหม่อีกครั้ง')});f.append(n,ci,me,li,by,b);s.append(el('h3','เพิ่มร้าน'),f)}
  view.append(s)}
+// หน้าแรกแบบ "วันนี้" ถ้ายังไม่เชื่อมชีตจะแสดงเฉพาะเที่ยวบิน เมืองที่พัก และร้านที่เลือกแล้ว
+const STAY=[['2027-01-08','นากานุมะ'],['2027-01-10','ชิโตเสะ'],['2027-01-11','ชิราโออิ'],['2027-01-12','โอนุมะ'],['2027-01-13','ฮาโกดาเตะ'],['2027-01-15',''],['2027-01-20','ชิโตเสะ'],['2027-01-21','นาโงยะ (สนามบินชูบุ)'],['2027-01-22',null]];
+const nice=d=>['อา.','จ.','อ.','พ.','พฤ.','ศ.','ส.'][new Date(d+'T00:00:00Z').getUTCDay()]+' '+ +d.slice(8)+' ม.ค.';
+const stayAt=d=>{const h=list('hotels').find(x=>x.from<=d&&d<x.to);if(h)return h.name;const s=STAY.filter(x=>x[0]<=d).pop();return s?s[1]:null};
+const left=ms=>{const m=Math.max(0,Math.floor(ms/6e4)),d=Math.floor(m/1440),h=Math.floor(m/60)%24;return d?d+' วัน '+h+' ชม.':h?h+' ชม. '+m%60+' นาที':m+' นาที'};
+function home(){
+ document.getElementById('tripnow')?.remove();
+ const grid=document.getElementById('walletgrid'),intro=document.querySelector('.wallet-home-intro');if(intro)intro.hidden=trip==='japan';if(trip!=='japan'||!grid)return;
+ const START='2027-01-07',END='2027-01-22',now=Date.now(),bkk=dateKey(now,'Asia/Bangkok'),tz=bkk<=START?'Asia/Bangkok':'Asia/Tokyo',today=dateKey(now,tz),clock=new Intl.DateTimeFormat('en-GB',{timeZone:tz,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(now);
+ const before=today<START,after=today>END,day=before?START:today,box=el('div');box.id='tripnow';
+ const hero=el('section',null,'nowhero'),cap=el('div');hero.append(cap);
+ const days=Math.round((Date.parse(START)-Date.parse(today))/864e5);
+ cap.append(el('span',before?'⛄ Hokkaido Winter Trip':after?'💙 ขอบคุณสำหรับทริปนี้':'📍 วันนี้ · '+nice(today)),el('h2',before?'อีก '+days+' วัน ออกเดินทาง':after?'จบทริปฮอกไกโดแล้ว':'วันที่ '+(Math.round((Date.parse(today)-Date.parse(START))/864e5)+1)+' ของทริป'));
+ box.append(hero);grid.before(box);if(after){box.append(button('📸 เปิดความทรงจำ',()=>walletGo('memory')));return}
+ const card=(tone,head,main,sub,...acts)=>{const c=el('section',null,'nowcard '+tone);c.append(el('small',head),el('strong',main));if(sub)c.append(el('p',sub));if(acts.length){const r=el('div',null,'pinrow');r.append(...acts);c.append(r)}box.append(c)};
+ const pin=(label,url)=>{const a=out(label,url);a.className='button';return a};
+ const eats=FOOD.map(x=>({x,p:picked(x)})).filter(q=>q.p&&q.p[0]===day);
+ const items=list('plan').filter(x=>x.date===day).sort(byTime),next=before?items[0]:items.find(x=>hm(x.time)>=clock)||items.find(x=>!hm(x.time));
+ const toPlan=button('📅 ดูแผนวันนี้',()=>walletGo('plan','today'));if(before)toPlan.textContent='📅 ดูแผนทั้งทริป';
+ if(!before){
+  if(next)card('sky','⏰ กิจกรรมถัดไป',(hm(next.time)?hm(next.time)+' · ':'')+next.title,next.note,...(next.place?[pin('🗺️ แผนที่',map(next.place,next.city))]:[]),toPlan);
+  else if(items.length)card('sky','⏰ กิจกรรมถัดไป','วันนี้ครบแล้ว พักผ่อนได้เลย ✨','',toPlan);
+  else card('sky','⏰ กิจกรรมถัดไป','ยังไม่มีแผนของวันนี้',cfg?'เพิ่มแผนใน Google Sheet แล้วจะขึ้นที่นี่':'เชื่อม Google Sheet เพื่อดูแผนของครอบครัว',...(cfg?[toPlan]:[button('เชื่อมข้อมูล',()=>walletGo('settings','sync'))]));
+ }
+ const soon=flights().map(x=>({...x,at:Date.parse(x.date+'T'+x.time+':00'+x.zone.slice(3,6)+':00')})).filter(x=>x.at>now).sort((a,b)=>a.at-b.at);
+ const fly=()=>soon.filter(x=>x.date===soon[0].date).forEach(f=>card('ice','✈️ เที่ยวบินถัดไป · อีก '+left(f.at-now),f.code+' '+f.from+' → '+f.to,f.day+' · ออก '+f.time+' (เวลา'+({'+07':'ไทย','+08':'ไทเป','+09':'ญี่ปุ่น'})[f.zone.slice(3,6)]+') · '+f.who.split(' · ')[0],button('🎫 ดูตั๋วและกระเป๋า',()=>walletGo('transport','flights'))));
+ const far=!before&&soon[0]?.at-now>1728e5;if(!far)fly();
+ eats.forEach(({x,p})=>card('rose','🍜 '+p[1]+' · เลือกแล้ว',x.name,x.note,pin('🗺️ แผนที่',x.link)));
+ const night=before?'2027-01-08':day,s=stayAt(night);
+ if(night===START)card('mint','🌙 คืนนี้','นอนบนเครื่องบิน','ต่อเครื่องที่ไทเป แล้วถึงฮอกไกโดเช้าวันที่ 8');
+ else if(s!=null)card(s?'mint':'warn','🌙 '+(before?'ที่พักคืนแรก · '+nice(night):'ที่พักคืนนี้'),s||'ยังไม่ได้สรุปที่พัก',s?'':'เลือกและยืนยันที่พักก่อนเดินทาง',button('🏨 ดูที่พัก',()=>walletGo('transport','hotels')));
+ if(far)fly();
+ if(before)box.append(toPlan);
+}
+setInterval(()=>{if(trip==='japan'&&!document.hidden&&!document.getElementById('walletdash').hidden)home()},6e4);
 function settings(view){const s=section('🔗 เชื่อม Google Sheet');s.id='sync';s.append(el('p',label(),'muted sync-state'),el('p','วางลิงก์เว็บของครอบครัว (พิมพ์ "เว็บ" ในกลุ่ม LINE เพื่อรับลิงก์) ถ้าเปิดจากไอคอนบนหน้าจอโฮม ให้วางลิงก์ที่นี่อีกครั้ง'));const i=field('url','ลิงก์เว็บของครอบครัว'),f=el('div',null,'formgrid');f.append(i,button('เชื่อม',()=>{if(connect(i.value)){i.value='';i.blur();call()}else alert('ลิงก์ไม่ถูกต้อง')}));if(cfg)f.append(button('ยกเลิกการเชื่อมในเครื่องนี้',()=>{cfg=data=null;state='';try{localStorage.removeItem(CFG);localStorage.removeItem(DATA)}catch{}render()}));s.append(f);view.append(s)}
 addEventListener('load',()=>{if(cfg)call()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&cfg&&Date.now()-Date.parse(data?.updated||0)>3e5)call()});
-return{day,flights,transport,hotels,dining,settings};
+return{day,flights,transport,hotels,dining,settings,home};
 })();
