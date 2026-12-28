@@ -39,3 +39,4 @@ body[data-trip=japan] .zones small{font-weight:500}
 body[data-trip=japan] .nearinfo{font-weight:700;margin:4px 0}
 body[data-trip=japan] .pinrow{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 body[data-trip=japan] #view .pinrow .pin{background:var(--c);color:#fff}
+body[data-trip=japan] .picked{display:inline-block;background:#bdefe0;color:#14584a;font-weight:700;padding:4px 12px;border-radius:999px;margin-bottom:6px}
