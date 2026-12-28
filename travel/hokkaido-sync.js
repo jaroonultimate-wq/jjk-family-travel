@@ -26,7 +26,17 @@ function day(body,date){
  ho.forEach(x=>body.append(el('p','🏨 '+(x.from===date?'เช็กอิน ':'เช็กเอาต์ ')+x.name)));
 }
 function leg(x){const c=el('div',null,'flight');c.append(el('div',x.date+' · '+x.code,'muted'),el('div',x.from+' → '+x.to,'route'),el('div',hm(x.time)?'ออก '+hm(x.time)+(x.zone?' (เวลา'+x.zone+')':'')+(hm(x.arrive)?' · ถึง '+hm(x.arrive):''):'ยังไม่ระบุเวลา','time'));if(x.note)c.append(el('p',x.note,'muted'));return c}
-function transport(s){const t=list('transport').slice().sort((a,b)=>a.date.localeCompare(b.date)||byTime(a,b));if(t.length)s.append(el('h3','จาก Google Sheet'));t.forEach(x=>s.append(leg(x)))}
+// เที่ยวบินตามอีเมลยืนยันตั๋ว ตรวจ 28 ธ.ค. 2026 (ไม่ใส่ชื่อหรือรหัสจอง เพราะเว็บเป็นสาธารณะ) เวลาในชีตมาก่อนถ้ามีคนแก้
+const FLIGHTS=[
+{id:'outbound',way:'🛫 ขาไป',date:'2027-01-07',day:'พฤ. 7 ม.ค.',code:'VZ570',air:'Thai Vietjet',from:'BKK',to:'TPE',route:'BKK สุวรรณภูมิ → TPE ไทเป',time:'23:30',arrive:'04:10',plus:' (8 ม.ค.)',zone:'UTC+07 ไทย',who:'ทุกคน 7 คน',cabin:'7 กก. ต่อคน (รวมกระเป๋าใบเล็ก) ขนาดไม่เกิน 56×36×23 ซม.',hold:'0 กก. ตั๋วไม่มีน้ำหนักโหลด',warn:'ใบจองตั๋ว 13 พ.ย. ไม่มีรายการซื้อน้ำหนักโหลด ถ้ายังไม่ได้ซื้อเพิ่ม ให้ซื้อล่วงหน้าก่อนไปสนามบิน'},
+{id:'VZ570-TPE',way:'🛫 ขาไป',date:'2027-01-08',day:'ศ. 8 ม.ค.',code:'VZ570',air:'Thai Vietjet',from:'TPE',to:'CTS',route:'TPE ไทเป → CTS นิวชิโตเสะ',time:'05:50',arrive:'10:35',zone:'UTC+08 จีน',who:'ทุกคน 7 คน · เวลาใหม่ เดิม 05:40',cabin:'7 กก. ต่อคน เหมือนช่วงแรก',hold:'0 กก. ตั๋วไม่มีน้ำหนักโหลด'},
+{id:'BC764',way:'🛬 ขากลับ',date:'2027-01-21',day:'พฤ. 21 ม.ค.',code:'BC764',air:'Skymark',from:'CTS',to:'NGO',route:'CTS นิวชิโตเสะ → NGO นาโงยะ',time:'15:30',arrive:'17:20',zone:'UTC+09 ญี่ปุ่น',who:'ผู้ใหญ่ 1 คนที่จองแยก',cabin:'10 กก. ต่อคน (รวมกระเป๋าใบเล็ก)',hold:'1 ใบ ไม่เกิน 20 กก.'},
+{id:'NH712',way:'🛬 ขากลับ',date:'2027-01-21',day:'พฤ. 21 ม.ค.',code:'NH712',air:'ANA',from:'CTS',to:'NGO',route:'CTS นิวชิโตเสะ → NGO นาโงยะ',time:'18:35',arrive:'20:25',zone:'UTC+09 ญี่ปุ่น',who:'ผู้ใหญ่ 5 เด็ก 1 · เวลาใหม่ เดิม 17:00',cabin:'10 กก. ต่อคน (รวมกระเป๋าใบเล็ก)',hold:'คนละ 1 ใบ ไม่เกิน 23 กก.'},
+{id:'XJ639',way:'🛬 ขากลับ',date:'2027-01-22',day:'ศ. 22 ม.ค.',code:'XJ639',air:'Thai AirAsia X',from:'NGO',to:'DMK',route:'NGO นาโงยะ → DMK ดอนเมือง',time:'10:30',arrive:'15:15',zone:'UTC+09 ญี่ปุ่น',who:'ทุกคน 7 คน',cabin:'7 กก. ต่อคน (รวมกระเป๋าใบเล็ก)',hold:'คนละ 20 กก.',warn:'รับกระเป๋าที่นาโงยะแล้วโหลดใหม่ จัดกระเป๋าขากลับไม่เกินใบละ 20 กก. จะผ่านทุกเที่ยว'}];
+const same=(f,x)=>x.date===f.date&&x.code===f.code&&String(x.from).startsWith(f.from);
+function flights(){return FLIGHTS.map(f=>{const x=list('transport').find(x=>same(f,x));return x&&hm(x.time)?{...f,time:hm(x.time),arrive:hm(x.arrive)||f.arrive}:f})}
+function tickets(s){let way='';flights().forEach(f=>{if(f.way!==way){way=f.way;s.append(el('h3',way,'leghead'))}const c=el('article',null,'flight ticket');c.append(el('div',f.day+' · '+f.code+' · '+f.air,'muted'),el('div',f.route,'route'),el('div','ออก '+f.time+' → ถึง '+f.arrive+(f.plus||''),'time'),el('div','👥 '+f.who));const b=el('div',null,'bags');for(const [t,v] of [['🎒 ถือขึ้นเครื่อง',f.cabin],['🧳 โหลดใต้เครื่อง',f.hold]]){const k=el('div');k.append(el('b',t),el('span',v));b.append(k)}c.append(b);if(f.warn)c.append(el('p','⚠️ '+f.warn,'bagwarn'));s.append(c)});s.append(el('p','เวลาเป็นเวลาท้องถิ่น · ตรวจกับอีเมลตั๋ว 28 ธ.ค. 2026 · เช็กอีกครั้งก่อนเดินทาง','muted'))}
+function transport(s){tickets(s);const t=list('transport').filter(x=>!FLIGHTS.some(f=>same(f,x))).sort((a,b)=>a.date.localeCompare(b.date)||byTime(a,b));if(t.length)s.append(el('h3','จาก Google Sheet'));t.forEach(x=>s.append(leg(x)))}
 function hotels(s){list('hotels').forEach(x=>{const c=el('div',null,'flight');c.append(el('h3',x.name),el('div','เช็กอิน '+(x.from||'-')+' → เช็กเอาต์ '+(x.to||'-')));if(x.address)c.append(el('p',x.address));if(x.phone)c.append(el('p','โทร '+x.phone));if(x.note)c.append(el('p',x.note,'muted'));c.append(out('🗺️ แผนที่',map(x.name,x.address)));s.append(c)})}
 function dining(view){
  const s=section('🍜 ร้านอาหารของเรา');s.id='dining';bar(s);
@@ -41,5 +51,5 @@ function dining(view){
 function settings(view){const s=section('🔗 เชื่อม Google Sheet');s.id='sync';s.append(el('p',label(),'muted sync-state'),el('p','วางลิงก์เว็บของครอบครัว (พิมพ์ "เว็บ" ในกลุ่ม LINE เพื่อรับลิงก์) ถ้าเปิดจากไอคอนบนหน้าจอโฮม ให้วางลิงก์ที่นี่อีกครั้ง'));const i=field('url','ลิงก์เว็บของครอบครัว'),f=el('div',null,'formgrid');f.append(i,button('เชื่อม',()=>{if(connect(i.value)){i.value='';i.blur();call()}else alert('ลิงก์ไม่ถูกต้อง')}));if(cfg)f.append(button('ยกเลิกการเชื่อมในเครื่องนี้',()=>{cfg=data=null;state='';try{localStorage.removeItem(CFG);localStorage.removeItem(DATA)}catch{}render()}));s.append(f);view.append(s)}
 addEventListener('load',()=>{if(cfg)call()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&cfg&&Date.now()-Date.parse(data?.updated||0)>3e5)call()});
-return{day,transport,hotels,dining,settings};
+return{day,flights,transport,hotels,dining,settings};
 })();
