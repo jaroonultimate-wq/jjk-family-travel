@@ -5,7 +5,10 @@ const load=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}
 let cfg=load(CFG),data=load(DATA),state='',busy=false,city='',word='';
 function parse(text){const m=/sync=([\w-]+)/.exec(text||'');if(!m)return null;try{const [url,k]=atob(m[1].replace(/-/g,'+').replace(/_/g,'/')).split('|');return /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(url)&&k?{url,key:k}:null}catch{return null}}
 function connect(text){const c=parse(text);if(!c)return false;if(cfg&&cfg.url!==c.url&&!confirm('เปลี่ยนไปใช้ข้อมูลจาก Google Sheet อีกไฟล์?'))return false;if(!cfg||cfg.url!==c.url){data=null;try{localStorage.removeItem(DATA)}catch{}}cfg=c;store(CFG,c);return true}
-if(/sync=/.test(location.hash)){connect(location.hash);history.replaceState(null,'',location.pathname+location.search)}
+// คงรหัสไว้ใน # (ไม่ถูกส่งไปเซิร์ฟเวอร์) เพื่อให้ไอคอนบนหน้าจอโฮมที่เพิ่มจากหน้านี้เชื่อมต่อเอง
+if(/sync=/.test(location.hash))connect(location.hash);
+const family=()=>new URL('../?trip=japan',location.href).href+'#sync='+btoa(cfg.url+'|'+cfg.key).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+async function share(){const url=family();if(navigator.share){try{await navigator.share({title:'⛄ ทริปฮอกไกโด',url});return}catch(e){if(e?.name==='AbortError')return}}try{await navigator.clipboard.writeText(url);alert('คัดลอกลิงก์แล้ว ส่งในกลุ่มครอบครัวได้เลย')}catch{prompt('คัดลอกลิงก์นี้ส่งให้ครอบครัว',url)}}
 const list=k=>Array.isArray(data?.[k])?data[k]:[];
 const hm=t=>{const m=/^(\d{1,2})[:.](\d{2})/.exec(t||'');return m?m[1].padStart(2,'0')+':'+m[2]:''};
 const byTime=(a,b)=>(hm(a.time)||'99').localeCompare(hm(b.time)||'99');
@@ -165,7 +168,7 @@ function home(){
  if(before)box.append(toPlan);
 }
 setInterval(()=>{if(trip==='japan'&&!document.hidden&&!document.getElementById('walletdash').hidden)home()},6e4);
-function settings(view){const s=section('🔗 เชื่อม Google Sheet');s.id='sync';s.append(el('p',label(),'muted sync-state'),el('p','วางลิงก์เว็บของครอบครัว (พิมพ์ "เว็บ" ในกลุ่ม LINE เพื่อรับลิงก์) ถ้าเปิดจากไอคอนบนหน้าจอโฮม ให้วางลิงก์ที่นี่อีกครั้ง'));const i=field('url','ลิงก์เว็บของครอบครัว'),f=el('div',null,'formgrid');f.append(i,button('เชื่อม',()=>{if(connect(i.value)){i.value='';i.blur();call()}else alert('ลิงก์ไม่ถูกต้อง')}));if(cfg)f.append(button('ยกเลิกการเชื่อมในเครื่องนี้',()=>{cfg=data=null;state='';try{localStorage.removeItem(CFG);localStorage.removeItem(DATA)}catch{}render()}));s.append(f);view.append(s)}
+function settings(view){const s=section('🔗 เชื่อม Google Sheet');s.id='sync';s.append(el('p',label(),'muted sync-state'),el('p','วางลิงก์เว็บของครอบครัว (พิมพ์ "เว็บ" ในกลุ่ม LINE เพื่อรับลิงก์) ถ้าเปิดจากไอคอนบนหน้าจอโฮม ให้วางลิงก์ที่นี่อีกครั้ง'));const i=field('url','ลิงก์เว็บของครอบครัว'),f=el('div',null,'formgrid');f.append(i,button('เชื่อม',()=>{if(connect(i.value)){i.value='';i.blur();call()}else alert('ลิงก์ไม่ถูกต้อง')}));if(cfg)s.append(el('p','✅ เชื่อมแล้ว ส่งลิงก์นี้ให้ครอบครัว กดเปิดแล้วเห็นข้อมูลทั้งหมดเลย (อย่าส่งให้คนนอก)'),button('📤 ส่งลิงก์ให้ครอบครัว',share));if(cfg)f.append(button('ยกเลิกการเชื่อมในเครื่องนี้',()=>{cfg=data=null;state='';try{localStorage.removeItem(CFG);localStorage.removeItem(DATA)}catch{}render()}));s.append(f);view.append(s)}
 addEventListener('load',()=>{if(cfg)call()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&cfg&&Date.now()-Date.parse(data?.updated||0)>3e5)call()});
 return{day,flights,transport,hotels,dining,settings,home};
