@@ -67,10 +67,13 @@ body[data-trip=japan] #tripnow .mappin.l{flex-direction:row-reverse;margin:-22px
 .mappin i,.spothead i{width:34px;height:34px;flex:none;border:3px solid #fff;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font:600 15px Kanit,sans-serif}
 .mappin i{box-shadow:0 2px 6px #12355f66}.mappin.on i,.spothead i{background:var(--red)}.mappin.on{z-index:1}
 .mappin span{background:#fff;color:var(--navy);border-radius:9px;padding:3px 8px;font-size:12px;line-height:1.35;white-space:nowrap}
-.mapnote{margin:0;background:#fff6dd;color:#7a4200;padding:8px 16px;font-size:13px;font-weight:600}
-.spot{padding:14px 16px 16px}.spothead{display:flex;gap:12px;align-items:center}.spothead i{width:46px;height:46px;font-size:21px;border:0}
+.spots{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}.spots::-webkit-scrollbar{display:none}.spot{flex:0 0 100%;min-width:0;scroll-snap-align:start;scroll-snap-stop:always}
+.spotnav{display:flex;align-items:center;justify-content:space-between;padding:8px 12px 0}.spotnav b{font-size:14px;color:#40526e}
+body[data-trip=japan] #tripnow .spotnav button{width:44px;height:44px;padding:0;border-radius:50%;background:var(--tint);color:var(--navy);font-size:24px;line-height:1}body[data-trip=japan] #tripnow .spotnav button:disabled{opacity:.35}
+.spot.none i{background:#e08a00}
+.spot{padding:6px 16px 16px;display:flex;flex-direction:column;justify-content:space-between}.spothead{display:flex;gap:12px;align-items:center}.spothead i{width:46px;height:46px;font-size:21px;border:0}
 .spothead small{font-size:13px;color:#a81c32}.spothead strong{display:block;font-size:21px;line-height:1.3}.spothead p{margin:0;font-size:14px;line-height:1.4;color:#40526e}
-.spotacts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.spotacts{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px;margin-top:12px}
 body[data-trip=japan] #tripnow .spotacts button{min-height:48px;padding:8px;background:var(--tint);color:var(--navy)}body[data-trip=japan] #tripnow .spotacts button:first-child{background:var(--red);color:#fff}
 .pass{background:#fff;border-radius:26px;overflow:hidden;color:var(--ink)}
 .passpic{position:relative;height:200px;background:url(../assets/hokkaido-sapporo.jpg) center 35%/cover}
@@ -85,5 +88,5 @@ body[data-trip=japan] #tripnow .passbody button{margin:12px 0 0;width:100%;min-h
 .past-note p{margin:4px 0 10px;font-size:14px}
 body:has(.past-note:not([hidden])) .wallet-home-intro{display:none}
 body[data-trip=japan] #walletdash :is(.quickgrid,.moregrid) button:before{display:none!important}
-@media(min-width:700px){.snowmap{display:grid;grid-template-columns:3fr 2fr}.sea{grid-row:1/3}.spot{align-self:center}.mapnote{align-self:start}.spotacts{grid-template-columns:1fr}.passpic{height:300px}}
+@media(min-width:700px){.snowmap{display:grid;grid-template-columns:3fr 2fr;grid-template-rows:auto 1fr}.sea{grid-row:1/3}.spots{min-width:0}.spot{justify-content:center}.spotacts{grid-auto-flow:row}.passpic{height:300px}}
 body[data-trip=japan] #walletdash :is(.quickgrid,.moregrid) button:after{background:none!important}
