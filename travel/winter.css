@@ -54,3 +54,7 @@ body[data-trip=japan] .picked{display:inline-block;background:#bdefe0;color:#145
 .nowcard p{margin:4px 0 0;font-size:14px;color:#566580}
 .nowcard .pinrow{margin-top:10px}
 .nowcard.sky{--k:#1f5f9e;--k1:#bfe3ff;--k2:#ddf0ff}.nowcard.ice{--k:#5743a8;--k1:#d6ccff;--k2:#eee9ff}.nowcard.rose{--k:#a8325e;--k1:#ffc9da;--k2:#ffe8ef}.nowcard.mint{--k:#1b6e5c;--k1:#bdefe0;--k2:#e2faf3}.nowcard.warn{--k:#8a5a12;--k1:#ffe2ae;--k2:#fff4dc}
+.trip-switch[hidden],.past-note[hidden]{display:none!important}
+.past-note{padding:16px 18px;margin:12px 0;border-radius:24px;background:#fff;border:1px solid #eadcf3}
+.past-note p{margin:4px 0 10px;font-size:14px}
+body:has(.past-note:not([hidden])) .wallet-home-intro{display:none}
