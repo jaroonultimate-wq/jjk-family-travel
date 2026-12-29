@@ -101,3 +101,12 @@ body[data-trip=japan] .wardrobe-summary progress::-webkit-progress-value{backgro
 .place p{margin:4px 0 0;font-size:15px}
 .placesum{background:#12355f;color:#fff;border-radius:20px;padding:16px;margin-top:16px}.placesum strong{font-size:19px}.placesum p{margin:4px 0 10px;color:#fff!important}.placesum textarea{width:100%;min-height:140px;border-radius:12px;padding:10px;font:inherit;color:#17233a}
 body[data-trip=japan] #view .placesum button{background:#ffd23f;color:#17233a;width:100%;min-height:50px}
+/* หิมะตามอากาศจริง */
+#snowsky{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:-1}#snowsky[hidden]{display:none}
+body:has(#walletdash:not([hidden])) #snowsky{z-index:40}
+#snowchip{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px;font-weight:600;color:#12355f;font-size:15px}#snowchip[hidden]{display:none}
+#snowchip button{margin:0;min-height:44px;padding:4px 14px;border:0;border-radius:22px;background:#fff;color:#12355f;font:600 14px Kanit,sans-serif}
+.jjk-icon{overflow:visible}.jjk-icon .cap{display:none;fill:#fff;stroke:#7fb4d1;stroke-width:.7}body.frost .jjk-icon .cap{display:block}
+body.frost[data-trip=japan] #walletdash :is(.quickgrid,.moregrid) button{overflow:visible}
+body.frost[data-trip=japan] #walletdash :is(.quickgrid,.moregrid) button:before{content:""!important;display:block!important;position:absolute;left:8px;right:8px;top:-9px;width:auto;height:22px;border:0;border-radius:0;box-shadow:none;transform:none;opacity:1;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 26' preserveAspectRatio='none'%3E%3Cpath d='M2 13C2 5 12 4 20 7 28 0 44 1 52 6 64 0 82 0 92 6 102 1 118 1 126 6 138 2 158 3 158 13 158 20 148 20 144 14 140 25 128 25 124 14 116 19 108 18 104 13 98 22 86 24 80 13 72 18 62 18 58 13 52 25 38 25 34 14 28 19 20 19 17 14 13 22 2 21 2 13z' fill='%23fff' stroke='%23a9cfe4' stroke-width='1.2'/%3E%3C/svg%3E") 0 0/160px 22px round no-repeat!important}
+body.frost[data-trip=japan] #walletdash :is(.quickgrid,.moregrid){row-gap:20px}
