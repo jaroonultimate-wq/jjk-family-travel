@@ -1,29 +1,32 @@
-/* ธีมพาสเทลหน้าหนาว ใช้เฉพาะทริปฮอกไกโด สีเดียวกับการ์ด LINE */
-body[data-trip=japan]{--ink:#33435c;--accent:#1f5f9e;--tint:#ddf0ff;--line:#d5e9f8;--c:#1f5f9e;--c1:#bfe3ff;--c2:#e3f3ff;--bg:#f7fcff;background:radial-gradient(ellipse at 10% 0%,#fff 0,transparent 36%),radial-gradient(ellipse at 100% 20%,#e4dcff 0,transparent 40%),radial-gradient(ellipse at 0% 80%,#d6f7ec 0,transparent 38%),linear-gradient(160deg,#e3f5ff,#f7fcff 45%,#fff0f6)!important}
-body[data-trip=japan]:before{content:'❄  ✦  ❅  ·  ❆  ✧  ❄  ·  ❅';position:absolute;top:8px;left:0;right:0;text-align:center;letter-spacing:14px;white-space:nowrap;overflow:hidden;color:#8ec9f0;opacity:.55;font-size:18px;pointer-events:none}
-body[data-trip=japan] main>h1{color:#1f5f9e}
-body[data-trip=japan] .trip-switch button.active{background:linear-gradient(145deg,#a9d8ff,#c7baff);color:#27406b;border-color:#fff;box-shadow:0 3px 0 #93b9e4,0 9px 18px #7fb0e04a}
-body[data-trip=japan] #walletdash .vacation-hero,body[data-trip=japan] .wallet-home-intro{background:linear-gradient(130deg,#bfe3ff,#d6ccff 60%,#ffd9e6)!important}
-body[data-trip=japan] .wallet-home-intro h2,body[data-trip=japan] .wallet-home-intro p,body[data-trip=japan] .wallet-eyebrow{color:#33435c}
-body[data-trip=japan] .quickgrid button,body[data-trip=japan] .moregrid button{color:#33435c!important;box-shadow:0 5px 0 #cfe0f0,0 12px 22px #6c8fb520,inset 0 1px 0 #fff!important}
-body[data-trip=japan] #walletdash .quickgrid button:nth-child(5n+1),body[data-trip=japan] #walletdash .moregrid button:nth-child(5n+1){background:linear-gradient(145deg,#e3f3ff,#bfe3ff)!important}
-body[data-trip=japan] #walletdash .quickgrid button:nth-child(5n+2),body[data-trip=japan] #walletdash .moregrid button:nth-child(5n+2){background:linear-gradient(145deg,#eee9ff,#d6ccff)!important}
-body[data-trip=japan] #walletdash .quickgrid button:nth-child(5n+3),body[data-trip=japan] #walletdash .moregrid button:nth-child(5n+3){background:linear-gradient(145deg,#ffe8ef,#ffc9da)!important}
-body[data-trip=japan] #walletdash .quickgrid button:nth-child(5n+4),body[data-trip=japan] #walletdash .moregrid button:nth-child(5n+4){background:linear-gradient(145deg,#e2faf3,#bdefe0)!important}
-body[data-trip=japan] #walletdash .quickgrid button:nth-child(5n),body[data-trip=japan] #walletdash .moregrid button:nth-child(5n){background:linear-gradient(145deg,#fff4dc,#ffe2ae)!important}
-body[data-trip=japan] #dining{--c:#a8325e;--c1:#ffc9da;--c2:#ffe8ef;--bg:#fff9fb}
-body[data-trip=japan] #hotels{--c:#1b6e5c;--c1:#bdefe0;--c2:#e2faf3;--bg:#f7fefc}
-body[data-trip=japan] #flights{--c:#5743a8;--c1:#d6ccff;--c2:#eee9ff;--bg:#fbfaff}
-body[data-trip=japan] #notes{--c:#8a5a12;--c1:#ffe2ae;--c2:#fff4dc;--bg:#fffdf8}
-body[data-trip=japan] #emergency{--c:#b02a37;--c1:#ffc7c7;--c2:#ffe6e6;--bg:#fff9f9}
-body[data-trip=japan] #view>.card{background:linear-gradient(160deg,#fff,var(--bg));box-shadow:0 8px 0 #dcebf7,0 15px 28px #6c8fb518,inset 0 1px 0 #fff}
-body[data-trip=japan] #view>.card>h2{color:var(--c);background:linear-gradient(135deg,var(--c1),var(--c2));padding:12px 16px;border-radius:16px}
-body[data-trip=japan] #view .flight{background:linear-gradient(145deg,var(--c2),#fff);border-color:var(--c1)}
+@font-face{font-family:Kanit;src:url(../assets/fonts/kanit-thai-400.woff2) format('woff2');font-weight:400 500;font-display:swap;unicode-range:U+0, U+D, U+20, U+A0, U+2BC, U+303, U+331, U+E01-E3A, U+E3F-E5B}
+@font-face{font-family:Kanit;src:url(../assets/fonts/kanit-thai-600.woff2) format('woff2');font-weight:600 900;font-display:swap;unicode-range:U+0, U+D, U+20, U+A0, U+2BC, U+303, U+331, U+E01-E3A, U+E3F-E5B}
+@font-face{font-family:Kanit;src:url(../assets/fonts/kanit-latin-400.woff2) format('woff2');font-weight:400 500;font-display:swap;unicode-range:U+0, U+D, U+20-7E, U+A0-FF, U+131, U+152-153, U+1D5-1D8, U+1DB-1DC, U+1FA-1FB, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+300-304, U+308-30A, U+323, U+1EA0-1EA1, U+1EA4-1EAD, U+1EB8-1EB9, U+1EBE-1EC7, U+1ECC-1ECD, U+1ED0-1ED9, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215}
+@font-face{font-family:Kanit;src:url(../assets/fonts/kanit-latin-600.woff2) format('woff2');font-weight:600 900;font-display:swap;unicode-range:U+0, U+D, U+20-7E, U+A0-FF, U+131, U+152-153, U+1D5-1D8, U+1DB-1DC, U+1FA-1FB, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+300-304, U+308-30A, U+323, U+1EA0-1EA1, U+1EA4-1EAD, U+1EB8-1EB9, U+1EBE-1EC7, U+1ECC-1ECD, U+1ED0-1ED9, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215}
+/* ธีมแผนที่หิมะ + ตั๋ว ใช้เฉพาะทริปฮอกไกโด */
+body[data-trip=japan]{--navy:#12355f;--red:#c9213a;--sun:#ffd23f;--ink:#17233a;--accent:#1d4f91;--tint:#e4f1f8;--line:#cfe2ee;--c:#1d4f91;--c1:#cfe6f3;--c2:#eef7fb;background:var(--sun)!important;color:var(--ink)}
+body[data-trip=japan],body[data-trip=japan] button,body[data-trip=japan] .button,body[data-trip=japan] input,body[data-trip=japan] select,body[data-trip=japan] textarea{font-family:Kanit,system-ui,sans-serif}
+body[data-trip=japan] main>h1{color:var(--navy)}body[data-trip=japan] main>p,body[data-trip=japan] footer{color:#3d3a22}
+body[data-trip=japan] #home{background:#fff;color:var(--navy);margin:0}
+body[data-trip=japan]:has(#walletdash:not([hidden])) main>h1,body[data-trip=japan]:has(#walletdash:not([hidden])) main>h1+p{display:none}
+body[data-trip=japan] .walletcrumb{background:#fff}body[data-trip=japan] .walletcrumb button{background:var(--navy)!important;color:#fff!important;box-shadow:none!important}
+body[data-trip=japan] #walletshortcuts button{background:#fff;color:var(--navy);border:0;box-shadow:none}body[data-trip=japan] #walletshortcuts .selected-module{background:var(--red);color:#fff}
+body[data-trip=japan] #walletdash .quickgrid button,body[data-trip=japan] #walletdash .moregrid button{background:#fff!important;color:var(--ink)!important;border:0!important;box-shadow:none!important;border-radius:20px!important}
+body[data-trip=japan] #walletdash .quickgrid button .jjk-menu-sub,body[data-trip=japan] #walletdash .moregrid button small{color:#4a566b;font-size:13px}
+body[data-trip=japan] #walletdash .quickgrid button:first-child{background:var(--red)!important;color:#fff!important}
+body[data-trip=japan] #walletdash .quickgrid button:nth-child(2),body[data-trip=japan] #walletdash .quickgrid button:nth-child(5){background:var(--navy)!important;color:#fff!important}
+body[data-trip=japan] #walletdash .quickgrid button:is(:first-child,:nth-child(2),:nth-child(5)) :is(.jjk-icon,.jjk-menu-sub),body[data-trip=japan] #walletdash .quickgrid button:is(:first-child,:nth-child(2),:nth-child(5)):after{color:#fff}
+body[data-trip=japan] #walletdash .quickgrid button:nth-child(6) .jjk-icon{color:var(--red)}
+body[data-trip=japan] .moregrid h3{color:var(--navy)}body[data-trip=japan] .moregrid{border-top-color:#17233a33!important}
+body[data-trip=japan] #dining,body[data-trip=japan] #emergency{--c:#b51d33;--c1:#ffd3d8;--c2:#fff3f4}
+body[data-trip=japan] #view>.card{background:#fff;border:0;box-shadow:none}
+body[data-trip=japan] #view>.card>h2{color:#fff;background:var(--c);padding:12px 16px;border-radius:16px}
+body[data-trip=japan] #view .leghead{color:var(--c)}
+body[data-trip=japan] #view .flight{background:var(--c2);border:1px solid var(--c1)}
 body[data-trip=japan] #view .route,body[data-trip=japan] #view .flight .time,body[data-trip=japan] #view a:not(.button){color:var(--c)}
 body[data-trip=japan] #view button,body[data-trip=japan] #view .button{background:var(--c1);color:var(--c)}
-body[data-trip=japan] .muted{color:#5c6c84}
-body[data-trip=japan] #walletbar{box-shadow:0 8px 0 #cfe3f4,0 15px 35px #4b6b9133!important}
-body[data-trip=japan] #walletbar button.active{background:linear-gradient(145deg,#d3ecff,#e6deff)!important}
+body[data-trip=japan] .muted{color:#4a566b}
+body[data-trip=japan] #walletbar{background:#fff!important;box-shadow:0 6px 22px #17233a40!important}
+body[data-trip=japan] #walletbar button.active{background:transparent!important;color:var(--red)!important;box-shadow:none!important}body[data-trip=japan] #walletbar button.active .jjk-icon{color:var(--red)}
 
 body[data-trip=japan] .bags{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
 body[data-trip=japan] .bags>div{background:#fff;border:1px solid var(--c1);border-radius:14px;padding:10px 12px;display:grid;gap:2px;align-content:start}
@@ -40,7 +43,7 @@ body[data-trip=japan] .nearinfo{font-weight:700;margin:4px 0}
 body[data-trip=japan] .pinrow{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 body[data-trip=japan] #view .pinrow .pin{background:var(--c);color:#fff}
 body[data-trip=japan] .picked{display:inline-block;background:#bdefe0;color:#14584a;font-weight:700;padding:4px 12px;border-radius:999px;margin-bottom:6px}
-/* หน้าแรกแบบ "วันนี้" */
+/* หน้าแรก */
 .wallet-home-intro[hidden]{display:none!important}
 #tripnow{display:grid;gap:12px;margin-bottom:22px}
 #tripnow>button{justify-self:start;margin:0}
@@ -48,13 +51,39 @@ body[data-trip=japan] .picked{display:inline-block;background:#bdefe0;color:#145
 .nowhero>div{padding:18px 20px;color:#fff;text-shadow:0 2px 8px #0e1c3d99}
 .nowhero span{font-weight:700;font-size:14px}
 .nowhero h2{margin:2px 0 0;font-size:29px;line-height:1.3;color:#fff}
-.nowcard{border:1px solid var(--k1);border-radius:22px;padding:15px 17px;background:linear-gradient(145deg,var(--k2),#fff);color:#33435c}
+.nowcard{border:1px solid var(--k1);border-radius:22px;padding:15px 17px;background:var(--k2);color:#33435c}
 .nowcard small{display:block;font-weight:700;color:var(--k)}
 .nowcard strong{display:block;font-size:19px;line-height:1.45;margin-top:3px}
 .nowcard p{margin:4px 0 0;font-size:14px;color:#566580}
 .nowcard .pinrow{margin-top:10px}
-.nowcard.sky{--k:#1f5f9e;--k1:#bfe3ff;--k2:#ddf0ff}.nowcard.ice{--k:#5743a8;--k1:#d6ccff;--k2:#eee9ff}.nowcard.rose{--k:#a8325e;--k1:#ffc9da;--k2:#ffe8ef}.nowcard.mint{--k:#1b6e5c;--k1:#bdefe0;--k2:#e2faf3}.nowcard.warn{--k:#8a5a12;--k1:#ffe2ae;--k2:#fff4dc}
+.nowcard.sky,.nowcard.mint{--k:#1d4f91;--k1:#fff;--k2:#fff}.nowcard.rose{--k:#b51d33;--k1:#fff;--k2:#fff}.nowcard.warn{--k:#8a4a00;--k1:#e08a00;--k2:#fff6dd}
+body[data-trip=japan] #tripnow .nowcard button,body[data-trip=japan] #tripnow .nowcard .button{background:var(--k);color:#fff;margin:0}
+.snowmap{background:#fff;border-radius:26px;overflow:hidden;color:var(--navy)}
+.sea{position:relative;aspect-ratio:1;background:#9fd0e8 url(../assets/hokkaido-map.svg) center/100% 100%}
+.maphead{position:absolute;z-index:2;left:12px;right:12px;top:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;background:#fff;border-radius:16px;padding:8px 14px}
+.maphead h2{margin:0;font-size:19px;color:var(--navy)}.maphead b{color:var(--red);font-size:15px;white-space:nowrap}
+body[data-trip=japan] #tripnow .mappin{position:absolute;height:44px;padding:0;margin:-22px 0 0 -17px;background:none;display:flex;align-items:center;gap:4px;font-weight:400}
+body[data-trip=japan] #tripnow .mappin.l{flex-direction:row-reverse;margin:-22px -17px 0 0}
+.mappin i,.spothead i{width:34px;height:34px;flex:none;border:3px solid #fff;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font:600 15px Kanit,sans-serif}
+.mappin i{box-shadow:0 2px 6px #12355f66}.mappin.on i,.spothead i{background:var(--red)}.mappin.on{z-index:1}
+.mappin span{background:#fff;color:var(--navy);border-radius:9px;padding:3px 8px;font-size:12px;line-height:1.35;white-space:nowrap}
+.mapnote{margin:0;background:#fff6dd;color:#7a4200;padding:8px 16px;font-size:13px;font-weight:600}
+.spot{padding:14px 16px 16px}.spothead{display:flex;gap:12px;align-items:center}.spothead i{width:46px;height:46px;font-size:21px;border:0}
+.spothead small{font-size:13px;color:#a81c32}.spothead strong{display:block;font-size:21px;line-height:1.3}.spothead p{margin:0;font-size:14px;line-height:1.4;color:#40526e}
+.spotacts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+body[data-trip=japan] #tripnow .spotacts button{min-height:48px;padding:8px;background:var(--tint);color:var(--navy)}body[data-trip=japan] #tripnow .spotacts button:first-child{background:var(--red);color:#fff}
+.pass{background:#fff;border-radius:26px;overflow:hidden;color:var(--ink)}
+.passpic{position:relative;height:200px;background:url(../assets/hokkaido-sapporo.jpg) center 35%/cover}
+.passcount{position:absolute;left:14px;top:14px;background:var(--red);color:#fff;border-radius:16px;padding:7px 14px;text-align:center;font-size:13px;line-height:1.2}.passcount b{display:block;font-size:36px;line-height:1.1}
+.passbody{position:relative;margin:0 16px;padding:14px 0 16px;border-top:2px dashed #17233a55}
+.passbody:before,.passbody:after{content:'';position:absolute;top:-12px;width:22px;height:22px;border-radius:50%;background:var(--sun)}.passbody:before{left:-27px}.passbody:after{right:-27px}
+.passbody strong{display:block;font-size:21px;line-height:1.35}.passbody small{display:block;font-size:14px;color:#a81c32;font-weight:600}
+.passfly{font-size:18px;font-weight:600;margin-top:6px}.passbody p{margin:0;font-size:14px;color:#40526e;line-height:1.45}
+body[data-trip=japan] #tripnow .passbody button{margin:12px 0 0;width:100%;min-height:48px;background:var(--navy);color:#fff}
 .trip-switch[hidden],.past-note[hidden]{display:none!important}
 .past-note{padding:16px 18px;margin:12px 0;border-radius:24px;background:#fff;border:1px solid #eadcf3}
 .past-note p{margin:4px 0 10px;font-size:14px}
 body:has(.past-note:not([hidden])) .wallet-home-intro{display:none}
+body[data-trip=japan] #walletdash :is(.quickgrid,.moregrid) button:before{display:none!important}
+@media(min-width:700px){.snowmap{display:grid;grid-template-columns:3fr 2fr}.sea{grid-row:1/3}.spot{align-self:center}.mapnote{align-self:start}.spotacts{grid-template-columns:1fr}.passpic{height:300px}}
+body[data-trip=japan] #walletdash :is(.quickgrid,.moregrid) button:after{background:none!important}
