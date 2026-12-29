@@ -2,7 +2,7 @@
 const JJKSync=(()=>{
 const CFG='jjk-sync-config',DATA='jjk-sync-data',STATUS=['ไอเดีย','อยากไป','จองแล้ว','ไปแล้ว'];
 const load=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}},store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
-let cfg=load(CFG),data=load(DATA),state='',busy=false,city='',word='';
+let cfg=load(CFG),data=load(DATA),state='',busy=false,tried=0,dirty=false,city='',word='';
 function parse(text){const m=/sync=([\w-]+)/.exec(text||'');if(!m)return null;try{const [url,k]=atob(m[1].replace(/-/g,'+').replace(/_/g,'/')).split('|');return /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(url)&&k?{url,key:k}:null}catch{return null}}
 function connect(text){const c=parse(text);if(!c)return false;if(cfg&&cfg.url!==c.url&&!confirm('เปลี่ยนไปใช้ข้อมูลจาก Google Sheet อีกไฟล์?'))return false;if(!cfg||cfg.url!==c.url){data=null;try{localStorage.removeItem(DATA)}catch{}}cfg=c;store(CFG,c);return true}
 // คงรหัสไว้ใน # (ไม่ถูกส่งไปเซิร์ฟเวอร์) เพื่อให้ไอคอนบนหน้าจอโฮมที่เพิ่มจากหน้านี้เชื่อมต่อเอง
@@ -10,14 +10,16 @@ if(/sync=/.test(location.hash))connect(location.hash);
 const family=()=>new URL('./?trip=japan',location.href).href+'#sync='+btoa(cfg.url+'|'+cfg.key).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 async function share(){const url=family();if(navigator.share){try{await navigator.share({title:'⛄ ทริปฮอกไกโด',url});return}catch(e){if(e?.name==='AbortError')return}}try{await navigator.clipboard.writeText(url);alert('คัดลอกลิงก์แล้ว ส่งในกลุ่มครอบครัวได้เลย')}catch{prompt('คัดลอกลิงก์นี้ส่งให้ครอบครัว',url)}}
 const list=k=>Array.isArray(data?.[k])?data[k]:[];
+const pinOf=x=>x.link||FOOD.find(y=>y.name.toLowerCase()===x.name.toLowerCase())?.link||map(x.name,x.city);
 const hm=t=>{const m=/^(\d{1,2})[:.](\d{2})/.exec(t||'');return m?m[1].padStart(2,'0')+':'+m[2]:''};
 const byTime=(a,b)=>(hm(a.time)||'99').localeCompare(hm(b.time)||'99');
 const map=(...p)=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(p.filter(Boolean).join(' '));
 function out(label,url){const a=link(label,/^https?:\/\//i.test(url)?url:'#');a.target='_blank';a.rel='noopener';return a}
-function redraw(){if(trip!=='japan')return;const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA)$/.test(a.tagName)){paint();return}const y=scrollY;render();scrollTo(0,y)}
+function redraw(){if(trip!=='japan')return;const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)){dirty=true;paint();return}dirty=false;const y=scrollY;render();scrollTo(0,y)}
 function paint(){document.querySelectorAll('.sync-state').forEach(e=>e.textContent=label())}
 function label(){if(!cfg)return'ยังไม่ได้เชื่อม Google Sheet · ขอลิงก์โดยพิมพ์ "เว็บ" ในกลุ่ม LINE';const t=data?.updated?new Date(data.updated).toLocaleString('th-TH',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';return state||(t?'ข้อมูลล่าสุด '+t:'กำลังโหลด')}
-async function call(body){if(!cfg||busy)return'';busy=true;state='กำลังซิงก์…';paint();let msg='';try{const r=await fetch(cfg.url,{method:'POST',body:JSON.stringify({action:'read',...body,key:cfg.key})});const j=await r.json();if(!j.ok)throw Error(j.error);msg=j.message||'';data={updated:j.updated,plan:j.plan,transport:j.transport,hotels:j.hotels,food:j.food};store(DATA,data);state=''}catch(e){state=(e instanceof TypeError||e instanceof SyntaxError?'เชื่อมต่อไม่ได้':e.message)+(data?' · แสดงข้อมูลที่บันทึกไว้ในเครื่อง':'')}busy=false;redraw();return msg||state}
+const pack=d=>JSON.stringify(d&&[d.plan,d.transport,d.hotels,d.food]);
+async function call(body,quiet){if(!cfg)return'';if(busy){if(quiet)return'';for(let i=0;busy&&i<60;i++)await new Promise(r=>setTimeout(r,250));if(busy)return''}busy=true;tried=Date.now();const was=pack(data),bad=state;if(!quiet){state='กำลังซิงก์…';paint()}let msg='';try{const r=await fetch(cfg.url,{method:'POST',body:JSON.stringify({action:'read',...body,key:cfg.key})});const j=await r.json();if(!j.ok)throw Error(j.error);msg=j.message||'';data={updated:j.updated,plan:j.plan,transport:j.transport,hotels:j.hotels,food:j.food};store(DATA,data);state=''}catch(e){state=(e instanceof TypeError||e instanceof SyntaxError?'เชื่อมต่อไม่ได้':e.message)+(data?' · แสดงข้อมูลที่บันทึกไว้ในเครื่อง':'')}busy=false;if(quiet&&!dirty&&was===pack(data)&&bad===state)paint();else redraw();return msg||state}
 async function post(body){const r=await fetch(cfg.url,{method:'POST',body:JSON.stringify({...body,key:cfg.key}),signal:AbortSignal.timeout?.(9e4)});return r.json()}
 function bar(s){const b=el('div',null,'flight');b.append(el('p',label(),'muted sync-state'));if(cfg)b.append(button('🔄 ซิงก์ตอนนี้',()=>call()));else b.append(button('เชื่อมข้อมูล',()=>walletGo('settings','sync')));s.append(b)}
 function day(body,date){
@@ -26,7 +28,7 @@ function day(body,date){
  if(!tr.length&&!pl.length&&!fo.length&&!ho.length)body.append(el('p','⛄ วันนี้ยังไม่มีแผนใน Google Sheet'));
  tr.forEach(x=>body.append(leg(x)));
  pl.forEach(x=>{const c=el('div',null,'flight');c.append(el('div',hm(x.time)||'ไม่ระบุเวลา','muted'),el('div',x.title,'route'));if(x.note)c.append(el('p',x.note));if(x.place)c.append(out('🗺️ '+x.place,map(x.place,x.city)));body.append(c)});
- fo.forEach(x=>{const c=el('div',null,'flight');c.append(el('div','🍜 '+x.name,'route'),el('div',[x.status,x.menu].filter(Boolean).join(' · '),'muted'),out('🗺️ แผนที่',x.link||map(x.name,x.city)));body.append(c)});
+ fo.forEach(x=>{const c=el('div',null,'flight');c.append(el('div','🍜 '+x.name,'route'),el('div',[x.status,x.menu].filter(Boolean).join(' · '),'muted'),out('🗺️ แผนที่',pinOf(x)));body.append(c)});
  ho.forEach(x=>body.append(el('p','🏨 '+(x.from===date?'เช็กอิน ':'เช็กเอาต์ ')+x.name)));
 }
 function leg(x){const c=el('div',null,'flight');c.append(el('div',x.date+' · '+x.code,'muted'),el('div',x.from+' → '+x.to,'route'),el('div',hm(x.time)?'ออก '+hm(x.time)+(x.zone?' (เวลา'+x.zone+')':'')+(hm(x.arrive)?' · ถึง '+hm(x.arrive):''):'ยังไม่ระบุเวลา','time'));if(x.note)c.append(el('p',x.note,'muted'));return c}
@@ -121,7 +123,7 @@ function nearHotels(box,saved){
   const extra=saved.filter(x=>x.near===zone&&!mine.some(y=>y.name.toLowerCase()===x.name.toLowerCase()));
   for(const [title,rows] of [['✅ เลือกแล้ว',mine.filter(picked)],['⭐ แนะนำ',mine.filter(x=>x.code&&!picked(x))],['ร้านอื่นใกล้ ๆ',mine.filter(x=>!x.code&&!picked(x)).concat(extra)]]){if(!rows.length)continue;list2.append(el('h3',title,'leghead'));rows.forEach(x=>{const own=saved.find(y=>y.name.toLowerCase()===x.name.toLowerCase()),c=el('article',null,'flight near');
    c.append(pickTag(x),el('div',[x.code,x.type].filter(Boolean).join(' · '),'muted'),el('div',x.name,'route'));if(x.rate)c.append(el('div','⭐ '+x.rate.toFixed(1)+' ('+x.votes.toLocaleString('en-US')+') · 🚗 ~'+x.min+' นาที','nearinfo'));if(x.menu)c.append(el('div','🍽️ '+x.menu));if(own?.note||x.note)c.append(el('p',own?.note||x.note,'muted'));
-   const link=x.link||map(x.name,x.city),r=el('div',null,'pinrow'),a=out('📍 ดูหมุด',link);a.className='button pin';a.setAttribute('aria-label','ดูหมุด '+x.name+' ใน Google Maps');r.append(a);if(/query_place_id=/.test(link)){const g=out('🚗 นำทาง',drive(link));g.className='button';g.setAttribute('aria-label','นำทางไป '+x.name);r.append(g)}r.append(reviews(x));c.append(r);if(own?.row)c.append(statusPick(own));list2.append(c)})}
+   const link=pinOf(x),r=el('div',null,'pinrow'),a=out('📍 ดูหมุด',link);a.className='button pin';a.setAttribute('aria-label','ดูหมุด '+x.name+' ใน Google Maps');r.append(a);if(/query_place_id=/.test(link)){const g=out('🚗 นำทาง',drive(link));g.className='button';g.setAttribute('aria-label','นำทางไป '+x.name);r.append(g)}r.append(reviews(x));c.append(r);if(own?.row)c.append(statusPick(own));list2.append(c)})}
   list2.append(el('p','คะแนนและเวลาเปิดจาก Google Maps เช็ก 28 ธ.ค. 2026 · เวลาขับเป็นค่าประมาณ เผื่อเพิ่มถ้าหิมะตก · ร้านที่ไม่มีคะแนนใช้ข้อมูลที่ครอบครัวรวบรวม ยังไม่ได้เช็กซ้ำ','muted'))}
  ZONES.forEach(z=>{const b=button('',()=>{zone=z[0];show()});b.dataset.zone=z[0];b.append(el('b',z[1]),el('small',z[2]));chips.append(b)});box.append(chips,list2);show()}
 function dining(view){
@@ -132,7 +134,7 @@ function dining(view){
  if(food.length){if(!cities.includes(city))city='';const pick=select(['ทุกเมือง',...cities],'เมืองหรือที่พัก'),find=field('search','ค้นหาร้านหรือเมนู',word);pick.value=city||'ทุกเมือง';pick.onchange=()=>{city=pick.value==='ทุกเมือง'?'':pick.value;show()};find.oninput=()=>{word=find.value;show()};const f=el('div',null,'formgrid');f.append(pick,find);s.append(f)}
  function show(){box.replaceChildren();const q=word.trim().toLowerCase(),hit=food.filter(x=>(!city||x.city===city||NEAR+x.near===city)&&(!q||[x.name,x.city,x.type,x.menu,x.near].join(' ').toLowerCase().includes(q)));
   if(!hit.length)box.append(el('p',food.length?'ไม่พบร้านที่ค้นหา':'ยังไม่มีร้านในตาราง','muted'));
-  hit.forEach(x=>{const c=el('div',null,'flight');c.append(pickTag(x),el('div',[x.city,x.type].filter(Boolean).join(' · '),'muted'),el('div',x.name,'route'));if(x.near)c.append(el('div','🏨 ใกล้ '+x.near));if(x.menu)c.append(el('div','เมนู: '+x.menu));if(x.note)c.append(el('p',x.note,'muted'));if(x.date)c.append(el('p','📅 '+x.date));if(x.row)c.append(statusPick(x));const go=el('div',null,'pinrow');const m=out('🗺️ แผนที่',x.link||map(x.name,x.city));m.className='button';go.append(m,reviews(x));c.append(go);box.append(c)})}
+  hit.forEach(x=>{const c=el('div',null,'flight');c.append(pickTag(x),el('div',[x.city,x.type].filter(Boolean).join(' · '),'muted'),el('div',x.name,'route'));if(x.near)c.append(el('div','🏨 ใกล้ '+x.near));if(x.menu)c.append(el('div','เมนู: '+x.menu));if(x.note)c.append(el('p',x.note,'muted'));if(x.date)c.append(el('p','📅 '+x.date));if(x.row)c.append(statusPick(x));const go=el('div',null,'pinrow');const m=out('🗺️ แผนที่',pinOf(x));m.className='button';go.append(m,reviews(x));c.append(go);box.append(c)})}
  show();s.append(el('p','เวลาเปิดเช็ก 28 ธ.ค. 2026 และอาจเปลี่ยนในวันหยุด เช่น 11 ม.ค.','muted'),box);
  if(cfg){const n=field('text','ชื่อร้าน'),ci=field('text','เมือง'),me=field('text','เมนู'),li=field('url','ลิงก์ (ถ้ามี)'),by=field('text','ชื่อคนเพิ่ม'),f=el('div',null,'formgrid'),b=button('＋ เพิ่มร้านให้ทุกคนเห็น',async()=>{if(!n.value.trim())return n.focus();b.disabled=true;const m=await call({action:'addFood',item:{name:n.value,city:ci.value,menu:me.value,link:li.value,by:by.value}});b.disabled=false;alert(m||'กำลังซิงก์อยู่ ลองใหม่อีกครั้ง')});f.append(n,ci,me,li,by,b);s.append(el('h3','เพิ่มร้าน'),f)}
  view.append(s)}
@@ -194,7 +196,10 @@ function home(){
 setInterval(()=>{if(trip==='japan'&&!document.hidden&&!document.getElementById('walletdash').hidden)home()},6e4);
 function settings(view){const s=section('🔗 เชื่อม Google Sheet');s.id='sync';s.append(el('p',label(),'muted sync-state'),el('p','วางลิงก์เว็บของครอบครัว (พิมพ์ "เว็บ" ในกลุ่ม LINE เพื่อรับลิงก์) ถ้าเปิดจากไอคอนบนหน้าจอโฮม ให้วางลิงก์ที่นี่อีกครั้ง'));const i=field('url','ลิงก์เว็บของครอบครัว'),f=el('div',null,'formgrid');f.append(i,button('เชื่อม',()=>{if(connect(i.value)){i.value='';i.blur();call()}else alert('ลิงก์ไม่ถูกต้อง')}));if(cfg)s.append(el('p','✅ เชื่อมแล้ว ส่งลิงก์นี้ให้ครอบครัว กดเปิดแล้วเห็นข้อมูลทั้งหมดเลย (อย่าส่งให้คนนอก)'),button('📤 ส่งลิงก์ให้ครอบครัว',share));if(cfg)f.append(button('ยกเลิกการเชื่อมในเครื่องนี้',()=>{cfg=data=null;state='';try{localStorage.removeItem(CFG);localStorage.removeItem(DATA)}catch{}render()}));s.append(f);view.append(s)}
 addEventListener('load',()=>{if(cfg)call()});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&cfg&&Date.now()-Date.parse(data?.updated||0)>3e5)call()});
+// ซิงก์อัตโนมัติกับชีตที่บอท LINE ใช้: ทุก 1 นาทีขณะเปิดแอป และทันทีที่กลับเข้าแอป
+const fresh=gap=>{if(cfg&&trip==='japan'&&!document.hidden&&navigator.onLine!==false&&Date.now()-tried>gap)call({},true)};
+setInterval(()=>fresh(55e3),6e4);
+document.addEventListener('visibilitychange',()=>fresh(1e4));addEventListener('online',()=>fresh(0));
 // ที่เที่ยวให้ครอบครัวเลือก: ติ๊กเก็บในเครื่อง แล้วส่งรายการไปจัดเป็นแผนในชีต
 const PICKS='jjk-places',ZONE=[['นากานุมะ','8–10 ม.ค.',2],['ชิโตเสะ','10–11 ม.ค.',2],['ชิราโออิ','11–12 ม.ค.',2],['โอนุมะ','12–13 ม.ค.',2],['ฮาโกดาเตะ','13–15 ม.ค.',4],['ไอเดียคืน 15–19','ยังไม่ได้สรุปที่พัก',0]];
 // [เมือง, ชื่อ, ชื่อสำหรับแผนที่, แนว, รายละเอียด, เวลา]
