@@ -100,8 +100,8 @@ function tripChecklist(view){
  ['สุขภาพ','เตรียมยาพื้นฐานและแผนพักระหว่างวัน'],
  ['กระเป๋า','ตรวจน้ำหนักและของจำเป็นในกระเป๋าถือ']]:[
  ['บัตร Universal','ซื้อบัตรเข้า Universal Beijing สำหรับผู้ใหญ่ 2 คน'],
- ['บัตร Universal','ตรวจบัตร Universal ของออก้า (Notion ระบุว่าซื้อแล้ว ณ 4 ธ.ค.)'],
- ['เด็ก','ฝากซื้อรถเข็นเด็กของออก้า'],
+ ['บัตร Universal','ตรวจบัตร Universal ของเด็ก (Notion ระบุว่าซื้อแล้ว ณ 4 ธ.ค.)'],
+ ['เด็ก','ฝากซื้อรถเข็นเด็ก'],
  ['สุขภาพ','เตรียมยาพื้นฐานและของจำเป็น'],
  ['กระเป๋า','จัดกระเป๋าเครื่องสำอาง'],
  ['เอกสาร','ทำประกันการเดินทาง'],
@@ -114,7 +114,7 @@ function tripChecklist(view){
  ['เอกสาร','ตรวจพาสปอร์ต เอกสารเดินทาง และประกัน'],
  ['การเดินทาง','ยืนยันเที่ยวบินและการเดินทางระหว่างเมือง'],
  ['ที่พัก','ยืนยันรายชื่อโรงแรมและวันเข้าพัก'],
- ['ผู้สูงอายุ','ตรวจลิฟต์ บันได ระยะเดิน และการขนสัมภาระ'],
+ ['ความสะดวก','ตรวจลิฟต์ บันได ระยะเดิน และการขนสัมภาระ'],
  ['เด็ก','เตรียมเสื้อกันหนาว ถุงมือ รองเท้า และของจำเป็นของเด็ก'],
  ['สุขภาพ','เตรียมยาประจำตัวและอุปกรณ์จำเป็น'],
  ['การเดินทาง','วางแผนช่วงพักและทางเลือกเมื่อหิมะตกหนัก'],
@@ -129,7 +129,7 @@ function tripChecklist(view){
  s.append(el('p',trip==='china'?'เช็กลิสต์อ้างอิงแผนทริปจีนใน Notion · สถานะการจองต้องตรวจสอบใหม่':'เช็กลิสต์เตรียมทริปญี่ปุ่น · โปรแกรมและโรงแรมรอยืนยัน','muted'),p,counter,groups,link('🧳 เปิดรายการจัดกระเป๋า','#smartpack'),link('🌨️ แนะนำเสื้อผ้าจากพยากรณ์','#weather'),link('🏨 ตรวจโรงแรม','#hotels'));update();view.append(s)
 }
 function japanNotice(view){
- const s=section('📣 Japan Trip Bulletin');s.id='notice';s.append(el('p','📢 ข้อมูลจากหน้าแผนญี่ปุ่นใน Notion ณ 3 ธ.ค. 2026'),el('div','โปรแกรมเที่ยวรายวันและรายชื่อที่พักยังรอยืนยัน','flight'),el('p','ทริป 7–22 มกราคม 2027 มีผู้สูงอายุ หญิงตั้งครรภ์ และเด็กเล็ก ควรวางแผนช่วงพัก ระยะเดิน และทางเลือกเมื่อหิมะตกหนัก'),el('p','หน้านี้แสดงประกาศที่เผยแพร่ไว้ในเว็บ ไม่ใช่การซิงก์สดกับ Notion','muted'));view.append(s)
+ const s=section('📣 Japan Trip Bulletin');s.id='notice';s.append(el('p','📢 ข้อมูลจากหน้าแผนญี่ปุ่นใน Notion ณ 3 ธ.ค. 2026'),el('div','โปรแกรมเที่ยวรายวันและรายชื่อที่พักยังรอยืนยัน','flight'),el('p','วางช่วงพักทุกวัน เลือกเส้นทางเดินสั้น และมีแผนสำรองในร่มเมื่อหิมะตกหนัก'),el('p','หน้านี้แสดงประกาศที่เผยแพร่ไว้ในเว็บ ไม่ใช่การซิงก์สดกับ Notion','muted'));view.append(s)
 }
 function wishlist(view,id,title,placeholder,initial=[]){const s=section(title);s.id=id;const d=localTrip();d[id] ||= initial.map(name=>({name,done:false,note:''}));const items=d[id];for(let i=0;i<items.length;i++){let x=items[i],b=el('div',null,'flight'),l=el('label',null,'check'),c=el('input');c.type='checkbox';c.checked=x.done;c.onchange=()=>{x.done=c.checked;persist()};l.append(c,el('span',x.name));b.append(l);let n=field('text','โน้ต / ราคา / สถานที่',x.note);n.oninput=()=>{x.note=n.value;persist()};b.append(n,button('ลบ',()=>{if(confirm('ลบรายการนี้?')){items.splice(i,1);persist();render()}}));s.append(b)}let f=field('text',placeholder);s.append(f,button('＋ เพิ่มรายการ',()=>{if(!f.value.trim())return;items.push({name:f.value.trim(),done:false,note:''});persist();render()}));view.append(s)}
 function memories(view){let s=section('📔 Travel Memories');s.id='memories';const d=localTrip();d.memories ||= {};const [start,end]=tripRanges[trip],days=dayList(start,end),pick=select(days,'วันบันทึกความทรงจำ'),a=el('textarea');a.placeholder='เรื่องราววันนี้ / สิ่งที่ชอบ / ความทรงจำของครอบครัว';function show(){a.value=d.memories[pick.value]||''}pick.onchange=show;a.oninput=()=>{d.memories[pick.value]=a.value;persist()};s.append(pick,a,el('p','บันทึกข้อความแยกตามวันและทริปในเครื่องนี้ ยังไม่รองรับอัลบั้มภาพ','muted'));show();view.append(s)}
