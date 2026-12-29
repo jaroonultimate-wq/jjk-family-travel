@@ -7,7 +7,7 @@ function parse(text){const m=/sync=([\w-]+)/.exec(text||'');if(!m)return null;tr
 function connect(text){const c=parse(text);if(!c)return false;if(cfg&&cfg.url!==c.url&&!confirm('เปลี่ยนไปใช้ข้อมูลจาก Google Sheet อีกไฟล์?'))return false;if(!cfg||cfg.url!==c.url){data=null;try{localStorage.removeItem(DATA)}catch{}}cfg=c;store(CFG,c);return true}
 // คงรหัสไว้ใน # (ไม่ถูกส่งไปเซิร์ฟเวอร์) เพื่อให้ไอคอนบนหน้าจอโฮมที่เพิ่มจากหน้านี้เชื่อมต่อเอง
 if(/sync=/.test(location.hash))connect(location.hash);
-const family=()=>new URL('../?trip=japan',location.href).href+'#sync='+btoa(cfg.url+'|'+cfg.key).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const family=()=>new URL('./?trip=japan',location.href).href+'#sync='+btoa(cfg.url+'|'+cfg.key).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 async function share(){const url=family();if(navigator.share){try{await navigator.share({title:'⛄ ทริปฮอกไกโด',url});return}catch(e){if(e?.name==='AbortError')return}}try{await navigator.clipboard.writeText(url);alert('คัดลอกลิงก์แล้ว ส่งในกลุ่มครอบครัวได้เลย')}catch{prompt('คัดลอกลิงก์นี้ส่งให้ครอบครัว',url)}}
 const list=k=>Array.isArray(data?.[k])?data[k]:[];
 const hm=t=>{const m=/^(\d{1,2})[:.](\d{2})/.exec(t||'');return m?m[1].padStart(2,'0')+':'+m[2]:''};
