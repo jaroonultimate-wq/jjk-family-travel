@@ -167,7 +167,7 @@ function home(){
  const START='2027-01-07',END='2027-01-22',now=Date.now(),bkk=dateKey(now,'Asia/Bangkok'),tz=bkk<=START?'Asia/Bangkok':'Asia/Tokyo',today=dateKey(now,tz),clock=new Intl.DateTimeFormat('en-GB',{timeZone:tz,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(now);
  const before=today<START,after=today>END,day=before?START:today,box=el('div');box.id='tripnow';
  const days=Math.round((Date.parse(START)-Date.parse(today))/864e5),nth=1-days;
- if(after){const hero=el('section',null,'nowhero'),cap=el('div');cap.append(el('span','💙 ขอบคุณสำหรับทริปนี้'),el('h2','จบทริปฮอกไกโดแล้ว'));hero.append(cap);box.append(hero,button('📸 เปิดความทรงจำ',()=>walletGo('memory')));grid.before(box);return}
+ if(after){const hero=el('section',null,'nowhero'),cap=el('div');cap.append(el('span','💙 ขอบคุณสำหรับทริปนี้'),el('h2','จบทริปฮอกไกโดแล้ว'));hero.append(cap);box.append(hero,button('📖 เปิดอ่านไดอารี่',()=>JJKDiary.read()),button('📸 เปิดความทรงจำ',()=>walletGo('memory')));grid.before(box);return}
  grid.before(box);
  const card=(tone,head,main,sub,...acts)=>{const c=el('section',null,'nowcard '+tone);c.append(el('small',head),el('strong',main));if(sub)c.append(el('p',sub));if(acts.length){const r=el('div',null,'pinrow');r.append(...acts);c.append(r)}box.append(c)};
  const pin=(label,url)=>{const a=out(label,url);a.className='button';return a};
@@ -184,6 +184,7 @@ function home(){
  if(before){box.append(chart,ticket);return}
  if(!far&&soon[0])box.append(ticket);
  eats.forEach(({x,p})=>card('rose','🍜 '+p[1]+' · เลือกแล้ว',x.name,x.note,pin('🗺️ แผนที่',x.link),reviews(x)));
+ const shot=JJKDiary.today(day);if(shot.length)card('sky','📸 จุดถ่ายรูปวันนี้',shot[0].title,shot[0].tip+(shot.length>1?' · วันนี้เหลืออีก '+shot.length+' จุด':''),button('เปิดไดอารี่',()=>walletGo('memory','diary')));
  const s=stayAt(day);
  if(day===START)card('mint','🌙 คืนนี้','นอนบนเครื่องบิน','ต่อเครื่องที่ไทเป แล้วถึงฮอกไกโดเช้าวันที่ 8');
  else if(s!=null)card(s?'mint':'warn','🌙 ที่พักคืนนี้',s||'ยังไม่ได้สรุปที่พัก',s?'':'เลือกและยืนยันที่พักก่อนเดินทาง',button('🏨 ดูที่พัก',()=>walletGo('transport','hotels')));
@@ -239,5 +240,5 @@ function places(view){
  }
  const nm=field('text','ชื่อที่เที่ยว'),ci=select(ZONE.map(z=>z[0]),'เมือง'),f=el('div',null,'formgrid');nm.maxLength=60;f.append(nm,ci,button('＋ เพิ่มที่เที่ยว',()=>{const x={name:nm.value.trim(),city:ci.value};if(!x.name)return nm.focus();if(!all().some(y=>id(y)===id(x)))mine.own.push(x);if(!on(x))mine.on.push(id(x));save();nm.value='';zoneAt=x.city;draw()}));
  draw();s.append(el('p','ติ๊กที่ที่อยากไป รายการนี้เก็บเฉพาะเครื่องนี้ แผนจริงจะขึ้นเมื่อใส่ลงชีตแล้ว'),tabs,box,el('h3','เพิ่มที่เที่ยวเอง'),f,sum,el('p','เวลาเปิดเช็ก 29 ธ.ค. 2026 จากเว็บท่องเที่ยว อาจเปลี่ยนตามอากาศและวันหยุด เช็กอีกครั้งก่อนไป','muted'));view.append(s)}
-return{day,flights,transport,hotels,dining,places,settings,home};
+return{plan:()=>list('plan'),day,flights,transport,hotels,dining,places,settings,home};
 })();
