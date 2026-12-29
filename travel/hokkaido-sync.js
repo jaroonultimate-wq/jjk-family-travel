@@ -191,5 +191,51 @@ setInterval(()=>{if(trip==='japan'&&!document.hidden&&!document.getElementById('
 function settings(view){const s=section('🔗 เชื่อม Google Sheet');s.id='sync';s.append(el('p',label(),'muted sync-state'),el('p','วางลิงก์เว็บของครอบครัว (พิมพ์ "เว็บ" ในกลุ่ม LINE เพื่อรับลิงก์) ถ้าเปิดจากไอคอนบนหน้าจอโฮม ให้วางลิงก์ที่นี่อีกครั้ง'));const i=field('url','ลิงก์เว็บของครอบครัว'),f=el('div',null,'formgrid');f.append(i,button('เชื่อม',()=>{if(connect(i.value)){i.value='';i.blur();call()}else alert('ลิงก์ไม่ถูกต้อง')}));if(cfg)s.append(el('p','✅ เชื่อมแล้ว ส่งลิงก์นี้ให้ครอบครัว กดเปิดแล้วเห็นข้อมูลทั้งหมดเลย (อย่าส่งให้คนนอก)'),button('📤 ส่งลิงก์ให้ครอบครัว',share));if(cfg)f.append(button('ยกเลิกการเชื่อมในเครื่องนี้',()=>{cfg=data=null;state='';try{localStorage.removeItem(CFG);localStorage.removeItem(DATA)}catch{}render()}));s.append(f);view.append(s)}
 addEventListener('load',()=>{if(cfg)call()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&cfg&&Date.now()-Date.parse(data?.updated||0)>3e5)call()});
-return{day,flights,transport,hotels,dining,settings,home};
+// ที่เที่ยวให้ครอบครัวเลือก: ติ๊กเก็บในเครื่อง แล้วส่งรายการไปจัดเป็นแผนในชีต
+const PICKS='jjk-places',ZONE=[['นากานุมะ','8–10 ม.ค.',2],['ชิโตเสะ','10–11 ม.ค.',2],['ชิราโออิ','11–12 ม.ค.',2],['โอนุมะ','12–13 ม.ค.',2],['ฮาโกดาเตะ','13–15 ม.ค.',4],['ไอเดียคืน 15–19','ยังไม่ได้สรุปที่พัก',0]];
+// [เมือง, ชื่อ, ชื่อสำหรับแผนที่, แนว, รายละเอียด, เวลา]
+const PLACES=[
+['นากานุมะ','จุดพักรถมาโออิ','Michi-no-Eki Maoi no Oka Park','ของฝาก','ผักผลไม้ ของกินท้องถิ่น และของฝาก แวะสั้น ๆ ได้',''],
+['นากานุมะ','เล่นหิมะรอบที่พัก','Lanshan Hotel Naganuma','หิมะ','ปั้นตุ๊กตาหิมะ ไม่ต้องขับรถ เหมาะกับวันแรก ๆ',''],
+['นากานุมะ','ลานสกีคิตะนากานุมะ','Kitanaganuma Ski Area','หิมะ','ลานสกีเล็กในเมือง','ยังไม่พบเวลาเปิดของฤดูนี้ เช็กก่อนไป'],
+['ชิโตเสะ','พิพิธภัณฑ์สัตว์น้ำชิโตเสะ','Salmon Park Chitose Aquarium','ในร่ม','ปลาแซลมอนและปลาน้ำจืด ใกล้ร้านกลางวันวันที่ 10','ฤดูหนาว 10:00–16:00'],
+['ชิโตเสะ','ทะเลสาบชิโกตสึ','Lake Shikotsu','วิว','วิวทะเลสาบกลางภูเขาหิมะ เทศกาลน้ำแข็งมีกำหนดเริ่มปลาย ม.ค. หลังช่วงที่เราอยู่',''],
+['ชิโตเสะ','โดราเอมอน สกายพาร์ก ในสนามบิน','Doraemon Waku Waku Sky Park New Chitose Airport','ในร่ม','เล่นในอาคารสนามบินนิวชิโตเสะ ใกล้ร้านขนมและของฝาก','10:00–17:30'],
+['ชิราโออิ','Upopoy พิพิธภัณฑ์ไอนุ','Upopoy National Ainu Museum and Park','วัฒนธรรม','พิพิธภัณฑ์และการแสดงของชาวไอนุ ริมทะเลสาบ','09:00–17:00 · 11 ม.ค. เป็นวันหยุดราชการ เช็กก่อนไป'],
+['ชิราโออิ','ตกปลาบนน้ำแข็ง ทะเลสาบโปโรโตะ','Lake Poroto Shiraoi','หิมะ','ตกปลาวาคาซากิบนทะเลสาบ','เปิดเมื่อน้ำแข็งหนาพอ บางปีเริ่มกลาง ม.ค. เช็กก่อนไป'],
+['ชิราโออิ','หุบเขานรกโนโบริเบ็ตสึ','Noboribetsu Jigokudani','วิว','บ่อน้ำพุร้อนและไอควัน อยู่ระหว่างทางไปโอนุมะ ทางเดินลื่น',''],
+['ชิราโออิ','สวนสัตว์น้ำ Marine Park Nixe','Noboribetsu Marine Park Nixe','ในร่ม','ปราสาทสัตว์น้ำและเพนกวิน ที่โนโบริเบ็ตสึ ระหว่างทางไปโอนุมะ','09:00–17:00 เข้าได้ถึง 16:30 · อาจปิดซ่อม เช็กก่อนไป'],
+['โอนุมะ','ลานหิมะโอนุมะ','Hakodate Onuma Snow Field','หิมะ','ลานเล่นหิมะของโรงแรม Prince','09:00–16:00'],
+['โอนุมะ','ตกปลาบนน้ำแข็ง โอนุมะ','Onuma Quasi National Park','หิมะ','ตกปลาวาคาซากิ รอบละราว 90 นาที','ปกติต้น ม.ค.–กลาง มี.ค. · 09:00–16:00 · ขึ้นกับน้ำแข็ง'],
+['โอนุมะ','เดินชมวิวสวนโอนุมะ','Onuma Park','วิว','ทะเลสาบกับภูเขาโคมากาตาเกะ เดินสั้น ๆ ถ่ายรูป',''],
+['ฮาโกดาเตะ','วิวกลางคืนภูเขาฮาโกดาเตะ','Mt. Hakodate Ropeway','วิว','ขึ้นกระเช้าดูวิวเมืองตอนพระอาทิตย์ตก ลมแรงกระเช้าอาจหยุด','10:00 ถึงราว 20:30 (เที่ยวขึ้นสุดท้าย)'],
+['ฮาโกดาเตะ','ตลาดเช้าฮาโกดาเตะ','Hakodate Morning Market','ของกิน','อาหารทะเลและข้าวหน้าปลา ไปช่วงเช้า','เช็กเวลาแต่ละร้านก่อนไป'],
+['ฮาโกดาเตะ','โกดังอิฐแดงคาเนะโมริ','Kanemori Red Brick Warehouse','ของฝาก','ช้อปปิ้งในร่มริมอ่าว ถ่ายรูปกับหิมะ','เช็กเวลาก่อนไป'],
+['ฮาโกดาเตะ','เนินฮาจิมังซากะ','Hachiman-zaka Hakodate','วิว','ถนนเนินมองลงไปเห็นท่าเรือ ทางชันและลื่น',''],
+['ฮาโกดาเตะ','หอคอยโกเรียวคาคุและไฟรูปดาว','Goryokaku Tower','วิว','มองป้อมรูปดาวจากด้านบน ไฟเปิดตั้งแต่พระอาทิตย์ตกถึง 19:00','หอคอย 09:00–18:00'],
+['ฮาโกดาเตะ','ลิงแช่ออนเซ็น','Hakodate Tropical Botanical Garden','ในร่ม','ลิงแช่น้ำร้อนและเรือนกระจกอุ่น ๆ','09:30–16:30'],
+['ไอเดียคืน 15–19','ซัปโปโร: หอคอยและสวนโอโดริ','Sapporo TV Tower','วิว','กลางเมือง เดินต่อไปร้านอาหารและช้อปปิ้งได้','เช็กเวลาก่อนไป'],
+['ไอเดียคืน 15–19','คลองโอตารุ','Otaru Canal','วิว','เดินริมคลอง ร้านแก้วและขนม',''],
+['ไอเดียคืน 15–19','ทะเลสาบโทยะ','Lake Toya','วิว','ทะเลสาบและออนเซ็น อยู่ระหว่างฮาโกดาเตะกับซัปโปโร','']
+];
+let zoneAt='';
+function places(view){
+ const s=section('🎡 เลือกที่เที่ยว');s.id='places';const raw=load(PICKS),mine={on:Array.isArray(raw?.on)?raw.on:[],own:Array.isArray(raw?.own)?raw.own:[]},save=()=>store(PICKS,mine);
+ const all=()=>[...PLACES.map(x=>({city:x[0],name:x[1],q:x[2],kind:x[3],info:x[4],time:x[5]})),...mine.own.map(x=>({...x,q:x.name+' '+(ZONE.some(z=>z[0]===x.city&&z[2])?x.city:'Hokkaido'),kind:'เพิ่มเอง',own:true}))];
+ const id=x=>x.city+'|'+x.name,on=x=>mine.on.includes(id(x)),inPlan=x=>list('plan').some(p=>p.place&&p.place.toLowerCase()===x.q.toLowerCase());
+ const tabs=el('div',null,'zones'),box=el('div'),sum=el('div',null,'placesum');
+ function text(){return'ที่เที่ยวที่เลือก\n'+ZONE.map(z=>[z,all().filter(x=>x.city===z[0]&&on(x))]).filter(r=>r[1].length).map(([z,r])=>'\n'+z[0]+' ('+z[1]+')\n'+r.map(x=>'- '+x.name).join('\n')).join('\n')}
+ function draw(){
+  tabs.replaceChildren();box.replaceChildren();sum.replaceChildren();
+  for(const z of [['','ทุกเมือง'],...ZONE.map(z=>[z[0],z[0]])]){const n=all().filter(x=>(!z[0]||x.city===z[0])&&on(x)).length,b=button(z[1],()=>{zoneAt=z[0];draw()});b.append(el('small',n?'เลือก '+n:'–'));b.classList.toggle('active',zoneAt===z[0]);b.setAttribute('aria-pressed',zoneAt===z[0]);tabs.append(b)}
+  for(const z of ZONE){if(zoneAt&&zoneAt!==z[0])continue;const rows=all().filter(x=>x.city===z[0]),n=rows.filter(on).length;box.append(el('h3',z[0]+' · '+z[1]));
+   if(z[2]&&n>z[2])box.append(el('p','เลือก '+n+' ที่ เวลาช่วงนี้น่าจะพอราว '+z[2]+' ที่ อาจต้องตัดบางที่ออก','bagwarn'));
+   for(const x of rows){const c=el('article',null,'place'),t=el('label'),k=el('input'),w=el('span');k.type='checkbox';k.checked=on(x);c.classList.toggle('on',k.checked);k.onchange=()=>{const i=id(x);mine.on=mine.on.filter(v=>v!==i);if(k.checked)mine.on.push(i);save();const y=scrollY,keep=x.name;draw();scrollTo({top:y,behavior:'instant'});[...box.querySelectorAll('.place input')].find(e=>e.dataset.name===keep)?.focus({preventScroll:true})};k.dataset.name=x.name;
+    w.append(el('b',x.name),el('small',x.kind));t.append(k,w);c.append(t);if(x.info)c.append(el('p',x.info));if(x.time)c.append(el('p','เวลา: '+x.time,'muted'));if(inPlan(x))c.append(el('p','อยู่ในแผนแล้ว','picked'));const r=el('div',null,'pinrow');r.append(out('แผนที่',map(x.q)));if(x.own)r.append(button('ลบ',()=>{if(!confirm('ลบ '+x.name+'?'))return;mine.own=mine.own.filter(o=>!(o.name===x.name&&o.city===x.city));mine.on=mine.on.filter(v=>v!==id(x));save();draw()}));c.append(r);box.append(c)}}
+  const n=all().filter(on).length;sum.append(el('strong',n?'เลือกแล้ว '+n+' ที่':'ยังไม่ได้เลือก'));
+  if(n){const msg=el('p','','muted');msg.setAttribute('role','status');sum.append(el('p','กดปุ่มนี้แล้ววางในแชท Claude เพื่อจัดเป็นแผนลงชีต'),button('คัดลอกรายการที่เลือก',async()=>{try{await navigator.clipboard.writeText(text());msg.textContent='คัดลอกแล้ว ไปวางในแชทได้เลย'}catch{let a=sum.querySelector('textarea');if(!a){a=el('textarea');a.readOnly=true;a.setAttribute('aria-label','รายการที่เลือก');sum.append(a)}a.value=text();a.focus();a.select();msg.textContent='กดค้างที่ข้อความเพื่อคัดลอก'}}),msg)}
+ }
+ const nm=field('text','ชื่อที่เที่ยว'),ci=select(ZONE.map(z=>z[0]),'เมือง'),f=el('div',null,'formgrid');nm.maxLength=60;f.append(nm,ci,button('＋ เพิ่มที่เที่ยว',()=>{const x={name:nm.value.trim(),city:ci.value};if(!x.name)return nm.focus();if(!all().some(y=>id(y)===id(x)))mine.own.push(x);if(!on(x))mine.on.push(id(x));save();nm.value='';zoneAt=x.city;draw()}));
+ draw();s.append(el('p','ติ๊กที่ที่อยากไป รายการนี้เก็บเฉพาะเครื่องนี้ แผนจริงจะขึ้นเมื่อใส่ลงชีตแล้ว'),tabs,box,el('h3','เพิ่มที่เที่ยวเอง'),f,sum,el('p','เวลาเปิดเช็ก 29 ธ.ค. 2026 จากเว็บท่องเที่ยว อาจเปลี่ยนตามอากาศและวันหยุด เช็กอีกครั้งก่อนไป','muted'));view.append(s)}
+return{day,flights,transport,hotels,dining,places,settings,home};
 })();
