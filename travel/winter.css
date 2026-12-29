@@ -110,3 +110,5 @@ body:has(#walletdash:not([hidden])) #snowsky{z-index:40}
 body.frost[data-trip=japan] #walletdash :is(.quickgrid,.moregrid) button{overflow:visible}
 body.frost[data-trip=japan] #walletdash :is(.quickgrid,.moregrid) button:before{content:""!important;display:block!important;position:absolute;left:8px;right:8px;top:-9px;width:auto;height:22px;border:0;border-radius:0;box-shadow:none;transform:none;opacity:1;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 26' preserveAspectRatio='none'%3E%3Cpath d='M2 13C2 5 12 4 20 7 28 0 44 1 52 6 64 0 82 0 92 6 102 1 118 1 126 6 138 2 158 3 158 13 158 20 148 20 144 14 140 25 128 25 124 14 116 19 108 18 104 13 98 22 86 24 80 13 72 18 62 18 58 13 52 25 38 25 34 14 28 19 20 19 17 14 13 22 2 21 2 13z' fill='%23fff' stroke='%23a9cfe4' stroke-width='1.2'/%3E%3C/svg%3E") 0 0/160px 22px round no-repeat!important}
 body.frost[data-trip=japan] #walletdash :is(.quickgrid,.moregrid){row-gap:20px}
+/* ปุ่มใต้การ์ดร้าน: แผนที่ นำทาง รีวิว อยู่แถวเดียวกัน */
+body[data-trip=japan] #dining .pinrow .button{margin:0;padding-left:11px;padding-right:11px;white-space:nowrap}

@@ -109,6 +109,8 @@ function statusPick(x){const st=select(STATUS,'สถานะ '+x.name);st.valu
 function drive(link){const u=new URL(link).searchParams;return'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination='+encodeURIComponent(u.get('query'))+'&destination_place_id='+u.get('query_place_id')}
 // ร้านที่ครอบครัวเลือกแล้ว ถ้าในชีตย้ายไปวันอื่นให้ยึดชีต
 function picked(x){const same=y=>y.name.toLowerCase()===x.name.toLowerCase(),p=FOOD.find(same)?.pick,own=list('food').find(same);return p&&!(own?.date&&own.date!==p[0])?p:null}
+// ปุ่มรีวิว: ร้านที่มีรหัสสถานที่เปิดหน้ารีวิว Google ของร้านนั้น ถ้าไม่มีให้ค้นหารีวิวจากชื่อร้าน
+function reviews(x){const seed=FOOD.find(y=>y.name.toLowerCase()===x.name.toLowerCase()),id=[x.link,seed?.link].map(u=>/[?&]query_place_id=([\w-]+)/.exec(u||'')?.[1]).find(Boolean),a=out('⭐ ดูรีวิว',id?'https://search.google.com/local/reviews?placeid='+id+'&hl=th':'https://www.google.com/search?hl=th&q='+encodeURIComponent([x.name,x.city,'รีวิว'].filter(Boolean).join(' ')));a.className='button';a.setAttribute('aria-label','ดูรีวิว '+x.name);return a}
 function pickTag(x){const p=picked(x);return p?el('div','✅ เลือกแล้ว · '+new Date(p[0]+'T00:00:00Z').toLocaleDateString('th-TH',{day:'numeric',month:'short',timeZone:'UTC'})+' · '+p[1],'picked'):''}
 function nearHotels(box,saved){
  const chips=el('div',null,'zones'),list2=el('div');
@@ -118,7 +120,7 @@ function nearHotels(box,saved){
   const extra=saved.filter(x=>x.near===zone&&!mine.some(y=>y.name.toLowerCase()===x.name.toLowerCase()));
   for(const [title,rows] of [['✅ เลือกแล้ว',mine.filter(picked)],['⭐ แนะนำ',mine.filter(x=>x.code&&!picked(x))],['ร้านอื่นใกล้ ๆ',mine.filter(x=>!x.code&&!picked(x)).concat(extra)]]){if(!rows.length)continue;list2.append(el('h3',title,'leghead'));rows.forEach(x=>{const own=saved.find(y=>y.name.toLowerCase()===x.name.toLowerCase()),c=el('article',null,'flight near');
    c.append(pickTag(x),el('div',[x.code,x.type].filter(Boolean).join(' · '),'muted'),el('div',x.name,'route'));if(x.rate)c.append(el('div','⭐ '+x.rate.toFixed(1)+' ('+x.votes.toLocaleString('en-US')+') · 🚗 ~'+x.min+' นาที','nearinfo'));if(x.menu)c.append(el('div','🍽️ '+x.menu));if(own?.note||x.note)c.append(el('p',own?.note||x.note,'muted'));
-   const link=x.link||map(x.name,x.city),r=el('div',null,'pinrow'),a=out('📍 ดูหมุด',link);a.className='button pin';a.setAttribute('aria-label','ดูหมุด '+x.name+' ใน Google Maps');r.append(a);if(/query_place_id=/.test(link)){const g=out('🚗 นำทาง',drive(link));g.className='button';g.setAttribute('aria-label','นำทางไป '+x.name);r.append(g)}c.append(r);if(own?.row)c.append(statusPick(own));list2.append(c)})}
+   const link=x.link||map(x.name,x.city),r=el('div',null,'pinrow'),a=out('📍 ดูหมุด',link);a.className='button pin';a.setAttribute('aria-label','ดูหมุด '+x.name+' ใน Google Maps');r.append(a);if(/query_place_id=/.test(link)){const g=out('🚗 นำทาง',drive(link));g.className='button';g.setAttribute('aria-label','นำทางไป '+x.name);r.append(g)}r.append(reviews(x));c.append(r);if(own?.row)c.append(statusPick(own));list2.append(c)})}
   list2.append(el('p','คะแนนและเวลาเปิดจาก Google Maps เช็ก 28 ธ.ค. 2026 · เวลาขับเป็นค่าประมาณ เผื่อเพิ่มถ้าหิมะตก · ร้านที่ไม่มีคะแนนใช้ข้อมูลที่ครอบครัวรวบรวม ยังไม่ได้เช็กซ้ำ','muted'))}
  ZONES.forEach(z=>{const b=button('',()=>{zone=z[0];show()});b.dataset.zone=z[0];b.append(el('b',z[1]),el('small',z[2]));chips.append(b)});box.append(chips,list2);show()}
 function dining(view){
@@ -129,7 +131,7 @@ function dining(view){
  if(food.length){if(!cities.includes(city))city='';const pick=select(['ทุกเมือง',...cities],'เมืองหรือที่พัก'),find=field('search','ค้นหาร้านหรือเมนู',word);pick.value=city||'ทุกเมือง';pick.onchange=()=>{city=pick.value==='ทุกเมือง'?'':pick.value;show()};find.oninput=()=>{word=find.value;show()};const f=el('div',null,'formgrid');f.append(pick,find);s.append(f)}
  function show(){box.replaceChildren();const q=word.trim().toLowerCase(),hit=food.filter(x=>(!city||x.city===city||NEAR+x.near===city)&&(!q||[x.name,x.city,x.type,x.menu,x.near].join(' ').toLowerCase().includes(q)));
   if(!hit.length)box.append(el('p',food.length?'ไม่พบร้านที่ค้นหา':'ยังไม่มีร้านในตาราง','muted'));
-  hit.forEach(x=>{const c=el('div',null,'flight');c.append(pickTag(x),el('div',[x.city,x.type].filter(Boolean).join(' · '),'muted'),el('div',x.name,'route'));if(x.near)c.append(el('div','🏨 ใกล้ '+x.near));if(x.menu)c.append(el('div','เมนู: '+x.menu));if(x.note)c.append(el('p',x.note,'muted'));if(x.date)c.append(el('p','📅 '+x.date));if(x.row)c.append(statusPick(x));c.append(out('🗺️ แผนที่',x.link||map(x.name,x.city)));box.append(c)})}
+  hit.forEach(x=>{const c=el('div',null,'flight');c.append(pickTag(x),el('div',[x.city,x.type].filter(Boolean).join(' · '),'muted'),el('div',x.name,'route'));if(x.near)c.append(el('div','🏨 ใกล้ '+x.near));if(x.menu)c.append(el('div','เมนู: '+x.menu));if(x.note)c.append(el('p',x.note,'muted'));if(x.date)c.append(el('p','📅 '+x.date));if(x.row)c.append(statusPick(x));const go=el('div',null,'pinrow');const m=out('🗺️ แผนที่',x.link||map(x.name,x.city));m.className='button';go.append(m,reviews(x));c.append(go);box.append(c)})}
  show();s.append(el('p','เวลาเปิดเช็ก 28 ธ.ค. 2026 และอาจเปลี่ยนในวันหยุด เช่น 11 ม.ค.','muted'),box);
  if(cfg){const n=field('text','ชื่อร้าน'),ci=field('text','เมือง'),me=field('text','เมนู'),li=field('url','ลิงก์ (ถ้ามี)'),by=field('text','ชื่อคนเพิ่ม'),f=el('div',null,'formgrid'),b=button('＋ เพิ่มร้านให้ทุกคนเห็น',async()=>{if(!n.value.trim())return n.focus();b.disabled=true;const m=await call({action:'addFood',item:{name:n.value,city:ci.value,menu:me.value,link:li.value,by:by.value}});b.disabled=false;alert(m||'กำลังซิงก์อยู่ ลองใหม่อีกครั้ง')});f.append(n,ci,me,li,by,b);s.append(el('h3','เพิ่มร้าน'),f)}
  view.append(s)}
@@ -181,7 +183,7 @@ function home(){
  const far=soon[0]?.at-now>1728e5,ticket=pass(soon,now,before?String(days):String(nth),before?['อีก','วัน']:['วันที่','จาก 16'],'ฮอกไกโด 16 วัน'),chart=snowMap(day,'ฮอกไกโดของเรา',before?'อีก '+days+' วัน':'วันที่ '+nth);
  if(before){box.append(chart,ticket);return}
  if(!far&&soon[0])box.append(ticket);
- eats.forEach(({x,p})=>card('rose','🍜 '+p[1]+' · เลือกแล้ว',x.name,x.note,pin('🗺️ แผนที่',x.link)));
+ eats.forEach(({x,p})=>card('rose','🍜 '+p[1]+' · เลือกแล้ว',x.name,x.note,pin('🗺️ แผนที่',x.link),reviews(x)));
  const s=stayAt(day);
  if(day===START)card('mint','🌙 คืนนี้','นอนบนเครื่องบิน','ต่อเครื่องที่ไทเป แล้วถึงฮอกไกโดเช้าวันที่ 8');
  else if(s!=null)card(s?'mint':'warn','🌙 ที่พักคืนนี้',s||'ยังไม่ได้สรุปที่พัก',s?'':'เลือกและยืนยันที่พักก่อนเดินทาง',button('🏨 ดูที่พัก',()=>walletGo('transport','hotels')));
