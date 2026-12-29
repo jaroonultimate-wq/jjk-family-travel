@@ -5,8 +5,8 @@
   "start_url": "./?trip=japan",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#ffecf5",
-  "theme_color": "#d9e8ff",
+  "background_color": "#ffd23f",
+  "theme_color": "#ffd23f",
   "icons": [
     {
       "src": "./icon.svg",

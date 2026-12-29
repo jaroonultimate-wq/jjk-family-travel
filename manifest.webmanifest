@@ -3,8 +3,8 @@
   "short_name": "JJK Travel",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#f6efff",
-  "theme_color": "#e9d9ff",
+  "background_color": "#ffd23f",
+  "theme_color": "#ffd23f",
   "icons": [
     {
       "src": "./icon.svg",
