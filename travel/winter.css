@@ -90,3 +90,7 @@ body:has(.past-note:not([hidden])) .wallet-home-intro{display:none}
 body[data-trip=japan] #walletdash :is(.quickgrid,.moregrid) button:before{display:none!important}
 @media(min-width:700px){.snowmap{display:grid;grid-template-columns:3fr 2fr;grid-template-rows:auto 1fr}.sea{grid-row:1/3}.spots{min-width:0}.spot{justify-content:center}.spotacts{grid-auto-flow:row}.passpic{height:300px}}
 body[data-trip=japan] #walletdash :is(.quickgrid,.moregrid) button:after{background:none!important}
+body[data-trip=japan] .wardrobe-tabs button.selected-module{background:#12355f!important;color:#fff!important}
+body[data-trip=japan] .wardrobe-summary progress{appearance:none;-webkit-appearance:none;width:100%;height:10px;border:0;border-radius:5px;background:#e4f1f8;overflow:hidden}
+body[data-trip=japan] .wardrobe-summary progress::-webkit-progress-bar{background:#e4f1f8}
+body[data-trip=japan] .wardrobe-summary progress::-webkit-progress-value{background:#c9213a}
