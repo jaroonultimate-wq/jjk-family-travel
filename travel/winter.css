@@ -128,3 +128,4 @@ dialog.dbook{width:100vw;height:100dvh;max-width:none;max-height:none;border:0;m
 .dbook button{border:0;border-radius:24px;background:#fff;color:#12355f;font:600 16px Kanit,sans-serif;min-height:46px;min-width:56px;padding:6px 18px}.dbook button:disabled{opacity:.35}.dbook>button{align-self:flex-end}
 .dstage{flex:1;min-height:0;width:100%;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center;perspective:1600px;touch-action:pan-y pinch-zoom}.dstage canvas{grid-area:1/1;max-width:100%;max-height:100%;min-height:0;border-radius:6px 14px 14px 6px;transform-origin:left center;backface-visibility:hidden}
 .dnav{display:flex;align-items:center;gap:20px;color:#fff;font:600 16px Kanit,sans-serif}.dnav button{font-size:24px}.dnav b{min-width:90px;text-align:center}
+.dcloud{background:#e4f1f8;border-radius:16px;padding:10px 14px;font-size:15px;color:#12355f}#diary button[hidden]{display:none!important}

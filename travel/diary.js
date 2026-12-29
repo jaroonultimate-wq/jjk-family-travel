@@ -1,4 +1,5 @@
-// ไดอารี่ทริปฮอกไกโด: จุดเช็กอินถ่ายรูป -> หน้าไดอารี่ -> อ่านเป็นเล่ม / PDF รูปเก็บในเครื่องนี้เท่านั้น (IndexedDB)
+// ไดอารี่ทริปฮอกไกโด: จุดเช็กอินถ่ายรูป -> หน้าไดอารี่ -> อ่านเป็นเล่ม / PDF 
+// รูปเก็บในเครื่อง (IndexedDB) และซิงก์กับ Drive ส่วนตัวของครอบครัวผ่านลิงก์ครอบครัว ไม่ขึ้นเว็บสาธารณะ
 const JJKDiary=(()=>{
 const FIRST='2027-01-07',LAST='2027-01-22',W=1080,H=1440,MAGIC='JJKDIARY1';
 // [รหัส, วันที่, เมือง, ชื่อจุด, ไอเดียถ่ายรูป]
@@ -31,7 +32,36 @@ const wrap=q=>new Promise((ok,no)=>{q.onsuccess=()=>ok(q.result);q.onerror=()=>n
 async function open(){if(db)return db;const q=indexedDB.open('jjk-diary',1);q.onupgradeneeded=()=>{q.result.createObjectStore('pages',{keyPath:'id'});q.result.createObjectStore('photos')};db=await wrap(q);db.onversionchange=()=>{db.close();db=null};db.onclose=()=>{db=null};return db}
 async function write(fn){const t=(await open()).transaction(['pages','photos'],'readwrite'),done=new Promise((ok,no)=>{t.oncomplete=ok;t.onerror=t.onabort=()=>no(t.error||Error('abort'))});fn(t.objectStore('pages'),t.objectStore('photos'));await done}
 const photo=async id=>wrap((await open()).transaction('photos').objectStore('photos').get(id));
-async function init(){try{pages=await wrap((await open()).transaction('pages').objectStore('pages').getAll());ready=true}catch{failed=true}draw();home()}
+// ---------- ไดอารี่รวมของบ้าน ----------
+const GONE='jjk-diary-gone',gone={get(){try{const v=JSON.parse(localStorage.getItem(GONE));return Array.isArray(v)?v:[]}catch{return[]}},set(v){try{localStorage.setItem(GONE,JSON.stringify(v))}catch{}}};
+let cloud='',busy=false,again=false,soon=0,synced=0;
+const b64=buf=>{const a=new Uint8Array(buf);let s='';for(let i=0;i<a.length;i+=32768)s+=String.fromCharCode(...a.subarray(i,i+32768));return btoa(s)},unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer;
+const pending=()=>pages.filter(x=>x.up!==x.edit).length+gone.get().length;
+const cloudText=()=>!JJKSync.linked()?'รูปอยู่ในเครื่องนี้เท่านั้น เปิดแอปจากลิงก์ครอบครัวเพื่อให้ทุกคนเห็นรูปกัน':cloud==='old'?'รูปอยู่ในเครื่องนี้เท่านั้น ไดอารี่รวมยังไม่ได้เปิดใช้ในชีต':cloud==='err'?'ยังซิงก์ไม่ได้ รูปอยู่ในเครื่องครบ จะลองใหม่เมื่อมีเน็ต'+(pending()?' · รอส่ง '+pending()+' รายการ':''):cloud==='on'?'ไดอารี่รวมของบ้าน ทุกคนที่มีลิงก์ครอบครัวเห็น แก้ และลบได้ · ซิงก์ล่าสุด '+new Date(synced).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'}):'กำลังเชื่อมไดอารี่รวม…';
+const note=t=>{const m=root?.querySelector('.dcloud');if(m)m.textContent=t||cloudText()};
+const later=()=>{clearTimeout(soon);soon=setTimeout(sync,1500)};
+async function drop(id){await write((a,b)=>{a.delete(id);b.delete(id)});pages=pages.filter(p=>p.id!==id)}
+async function ask(body){const j=await JJKSync.post({action:'diary',...body});if(j.diary!==1){const e=Error(j.error||'old');e.old=j.ok===true;throw e}if(!j.ok)throw Error(j.error);return j}
+async function sync(){
+ if(!ready||trip!=='japan'||!JJKSync.linked()||document.hidden)return;if(busy){again=true;return}busy=true;again=false;let changed=false;note('กำลังซิงก์ไดอารี่…');
+ const clean=p=>({id:p.id,cp:p.cp,title:p.title,city:p.city,date:p.date,note:p.note,at:p.at,edit:p.edit});
+ try{
+  for(const id of gone.get()){await ask({op:'del',id});gone.set(gone.get().filter(x=>x!==id))}
+  const far=(await ask({op:'list'})).pages.filter(p=>p&&/^[a-z0-9-]{8,60}$/.test(p.id)),map=new Map(far.map(p=>[p.id,p])),s=(v,n)=>typeof v==='string'?v.slice(0,n):'';
+  const tidy=p=>({id:p.id,cp:s(p.cp,120),title:s(p.title,60),city:s(p.city,60),date:p.date,note:s(p.note,400),at:+p.at||0,edit:+p.edit||0,up:+p.edit||0});
+  const want=[];
+  for(const p of far){const me=pages.find(x=>x.id===p.id);if(p.gone){if(me){await drop(p.id);changed=true}continue}if(typeof p.date!=='string'||!/^\d{4}-\d\d-\d\d$/.test(p.date)||!inTrip(p.date)||gone.get().includes(p.id))continue;
+   if(!me)want.push(p);else if(tidy(p).edit>me.edit){const v={...me,...tidy(p)};await write(a=>a.put(v));Object.assign(me,v);changed=true}else if(tidy(p).edit===me.edit&&me.up!==me.edit){me.up=me.edit;await write(a=>a.put({...me}))}}
+  const send=pages.filter(x=>{const p=map.get(x.id);return!p||x.edit>(+p.edit||0)});let n=0;
+  for(const x of send){note('กำลังส่งรูป '+(++n)+' จาก '+send.length);const v=clean(x),pic=async()=>b64(await photo(x.id));let j=await ask({op:'put',page:v,...(map.has(x.id)?{}:{photo:await pic()})});if(j.need)j=await ask({op:'put',page:v,photo:await pic()});if(!pages.includes(x))continue;if(j.gone){await drop(x.id);changed=true;continue}x.up=v.edit;await write(a=>a.put({...x}))}
+  for(let i=0;i<want.length;i+=3){note('กำลังรับรูป '+Math.min(i+3,want.length)+' จาก '+want.length);const part=want.slice(i,i+3),{photos}=await ask({op:'get',ids:part.map(p=>p.id)});
+   for(const p of part){if(!photos?.[p.id]||pages.some(x=>x.id===p.id)||gone.get().includes(p.id))continue;const big=unb64(photos[p.id]);if(big.byteLength<4||new DataView(big).getUint16(0)!==0xffd8)continue;let thumb;try{thumb=await jpeg(shrink(await picture(new Blob([big],{type:'image/jpeg'})),320),.75)}catch{continue}const x={...tidy(p),thumb};await write((a,b)=>{a.put(x);b.put(big,x.id)});pages.push(x);changed=true}
+   if(changed)draw()}
+  cloud='on';synced=Date.now()}catch(e){cloud=e.old?'old':'err';if(!e.old)console.warn('diary sync',e.message)}
+ busy=false;if(changed){draw();home()}else note();if(again&&cloud==='on')later()}
+addEventListener('online',later);document.addEventListener('visibilitychange',()=>{if(!document.hidden)later()});
+setInterval(()=>{if(root?.offsetParent)sync()},12e4);
+async function init(){try{pages=await wrap((await open()).transaction('pages').objectStore('pages').getAll());ready=true}catch{failed=true}draw();home();sync()}
 const home=()=>{if(trip==='japan'&&!document.getElementById('walletdash').hidden)JJKSync.home()};
 const jpeg=(c,q)=>new Promise((ok,no)=>c.toBlob(b=>b?ok(b.arrayBuffer()):no(Error('image')),'image/jpeg',q));
 function shrink(img,max){const k=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(img.naturalWidth*k));c.height=Math.max(1,Math.round(img.naturalHeight*k));const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(img,0,0,c.width,c.height);return c}
@@ -45,14 +75,14 @@ async function addFiles(files,p){
    const x={id:uid(),cp:p?.id||'',title:p?.title||'',city:p&&p.city!=='ที่ไหนก็ได้'?p.city:'',date:inTrip(shot)?shot:inTrip(now)?now:p?.date||FIRST,note:'',at:Date.now(),edit:Date.now(),thumb};
    await write((a,b)=>{a.put(x);b.put(big,x.id)});pages.push(x);added.push(x)}catch(e){oops(e);break}}
  if(added.length)navigator.storage?.persist?.().catch(()=>{});
- draw();home();say(added.length?'บันทึกแล้ว '+added.length+' รูป':'');if(bad)alert('เปิดไม่ได้ '+bad+' ไฟล์ ใช้รูป JPG หรือ PNG');
+ draw();home();if(added.length)later();say(added.length?'บันทึกแล้ว '+added.length+' รูป':'');if(bad)alert('เปิดไม่ได้ '+bad+' ไฟล์ ใช้รูป JPG หรือ PNG');
  if(added.length===1)edit(added[0])}
 // ---------- หน้าจอ ----------
 const say=t=>{const m=root?.querySelector('.dsay');if(m)m.textContent=t};
 function picker(label,p,camera){const b=button(label,()=>{const f=el('input');f.type='file';f.accept='image/*';if(camera)f.setAttribute('capture','environment');else f.multiple=true;f.hidden=true;f.onchange=()=>{const v=[...f.files];f.remove();if(v.length)addFiles(v,p)};document.body.append(f);f.click()});b.setAttribute('aria-label',label+(p?' '+p.title:''));return b}
 function thumbs(rows){const r=el('div',null,'dthumbs');for(const x of rows){const b=button('',()=>edit(x)),i=el('img'),u=URL.createObjectURL(new Blob([x.thumb],{type:'image/jpeg'}));i.src=u;i.onload=i.onerror=()=>URL.revokeObjectURL(u);i.alt=x.note||x.title||'รูปในไดอารี่';b.append(i);b.setAttribute('aria-label','แก้ไขรูป '+(x.title||day(x.date)));r.append(b)}return r}
 function draw(){
- if(!root)return;const box=root.querySelector('.dbody');box.replaceChildren();
+ if(!root)return;note(busy?'กำลังซิงก์ไดอารี่…':'');root.querySelector('.dcloud').nextSibling.hidden=!JJKSync.linked();const box=root.querySelector('.dbody');box.replaceChildren();
  if(failed){box.append(el('p','เครื่องนี้เก็บรูปในแอปไม่ได้ ลองเปิดในหน้าต่างปกติ ไม่ใช่โหมดส่วนตัว','bagwarn'));return}
  if(!ready){box.append(el('p','กำลังเปิดไดอารี่…','muted'));return}
  const all=points(),got=p=>pages.filter(x=>x.cp===p.id),done=all.filter(p=>got(p).length).length;
@@ -65,20 +95,21 @@ function draw(){
   const r=el('div',null,'pinrow');r.append(picker('เลือกจากอัลบั้ม',p),picker('ถ่ายเลย',p,true));a.append(r);box.append(a)}}
  const ids=new Set(all.map(p=>p.id)),rest=sorted().filter(x=>!ids.has(x.cp));if(rest.length)box.append(el('h3','รูปอื่น ๆ'),thumbs(rest));
  box.append(el('h3','เก็บเล่มไว้ดูภายหลัง'),keep())}
+let kept=null;
 function keep(){
+ if(kept){kept.set();return kept}
  const k=el('div',null,'dkeep'),out=el('div',null,'dout');out.setAttribute('aria-live','polite');
- const run=(b,make)=>async()=>{b.disabled=true;out.replaceChildren(el('p','กำลังเตรียมไฟล์…'));try{const f=await make(t=>out.firstChild.textContent=t);out.replaceChildren(el('p','ไฟล์พร้อมแล้ว · '+(f.size/1048576).toFixed(1)+' MB'),button('บันทึกหรือส่งไฟล์',()=>give(f)))}catch(e){console.error(e);out.replaceChildren(el('p','สร้างไฟล์ไม่สำเร็จ ลองปิดแอปอื่นแล้วลองใหม่'))}b.disabled=false};
- const pdf=button('สร้าง E-book (PDF)'),pack=button('ส่งรูปไปรวมเล่ม'),join=button('รวมไฟล์จากคนอื่น',()=>{const f=el('input');f.type='file';f.hidden=true;f.onchange=async()=>{const v=f.files[0];f.remove();if(!v)return;try{const [n,u]=await merge(v);draw();home();alert(n||u?'เพิ่ม '+n+' รูป อัปเดต '+u+' รูป':'มีรูปชุดนี้ครบแล้ว')}catch(e){draw();alert(e?.name==='QuotaExceededError'?'พื้นที่ในเครื่องไม่พอ รวมได้บางส่วน':'ไฟล์นี้ไม่ใช่ไฟล์รวมเล่มของไดอารี่ หรือไฟล์ไม่ครบ')}};document.body.append(f);f.click()});
- pdf.onclick=run(pdf,makePdf);pack.onclick=run(pack,makePack);pdf.disabled=pack.disabled=!pages.length;
- k.append(el('p','E-book เปิดดูได้ทุกเครื่องและส่งเข้า LINE ได้'),pdf,out,el('p','อยากรวมรูปทั้งบ้านเป็นเล่มเดียว ให้แต่ละคนกดส่งรูปไปรวมเล่ม แล้วคนทำเล่มกดรวมไฟล์จากคนอื่น ไฟล์นี้ใช้เป็นไฟล์สำรองได้ด้วย'),pack,join,el('p','รูปเก็บในเครื่องนี้เท่านั้น ถ้าลบแอปหรือล้างข้อมูลเว็บ รูปในไดอารี่จะหาย สร้าง E-book เก็บไว้เรื่อย ๆ','bagwarn'));return k}
+ const run=(b,make)=>async()=>{b.disabled=true;out.replaceChildren(el('p','กำลังเตรียมไฟล์…'));try{const f=await make(t=>out.firstChild.textContent=t);out.replaceChildren(el('p','ไฟล์พร้อมแล้ว · '+(f.size/1048576).toFixed(1)+' MB'),button('บันทึกหรือส่งไฟล์',()=>give(f)))}catch(e){console.error(e);out.replaceChildren(el('p','สร้างไฟล์ไม่สำเร็จ ลองปิดแอปอื่นแล้วลองใหม่'))}b.disabled=!pages.length};
+ const pdf=button('สร้าง E-book (PDF)'),pack=button('ส่งรูปไปรวมเล่ม'),join=button('รวมไฟล์จากคนอื่น',()=>{const f=el('input');f.type='file';f.hidden=true;f.onchange=async()=>{const v=f.files[0];f.remove();if(!v)return;try{const [n,u]=await merge(v);later();draw();home();alert(n||u?'เพิ่ม '+n+' รูป อัปเดต '+u+' รูป':'มีรูปชุดนี้ครบแล้ว')}catch(e){draw();alert(e?.name==='QuotaExceededError'?'พื้นที่ในเครื่องไม่พอ รวมได้บางส่วน':'ไฟล์นี้ไม่ใช่ไฟล์รวมเล่มของไดอารี่ หรือไฟล์ไม่ครบ')}};document.body.append(f);f.click()});
+ pdf.onclick=run(pdf,makePdf);pack.onclick=run(pack,makePack); k.append(el('p','E-book เปิดดูได้ทุกเครื่องและส่งเข้า LINE ได้'),pdf,out,el('p','ถ้าไดอารี่รวมใช้ไม่ได้ ส่งรูปเป็นไฟล์แล้วให้อีกเครื่องกดรวมไฟล์แทนได้ ไฟล์นี้ใช้เป็นไฟล์สำรองได้ด้วย'),pack,join,el('p','','bagwarn dwarn'));k.set=()=>{pdf.disabled=pack.disabled=!pages.length;k.querySelector('.dwarn').textContent=cloud==='on'?'สร้าง E-book เก็บไว้เรื่อย ๆ เผื่อมีคนลบรูปจากไดอารี่รวม':'รูปเก็บในเครื่องนี้เท่านั้น ถ้าลบแอปหรือล้างข้อมูลเว็บ รูปในไดอารี่จะหาย สร้าง E-book เก็บไว้เรื่อย ๆ'};k.set();return kept=k}
 async function give(f){try{if(navigator.canShare?.({files:[f]})){await navigator.share({files:[f],title:'ไดอารี่ฮอกไกโด'});return}}catch(e){if(e.name==='AbortError')return}const a=el('a'),u=URL.createObjectURL(f);a.href=u;a.download=f.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),6e4)}
 function sheet(cls,label){const d=el('dialog',null,cls);d.setAttribute('aria-label',label);d.addEventListener('close',()=>{d.remove();document.documentElement.style.overflow=''});document.body.append(d);document.documentElement.style.overflow='hidden';d.showModal();return d}
 async function edit(x){
  const d=sheet('dedit','แก้ไขหน้าไดอารี่'),i=el('img'),t=field('text','ชื่อหน้า',x.title),n=el('textarea'),w=field('date','วันที่',x.date);n.value=x.note;n.placeholder='เล่าเรื่องของรูปนี้';n.setAttribute('aria-label',n.placeholder);t.maxLength=60;n.maxLength=400;w.min=FIRST;w.max=LAST;i.alt=x.title||'รูปในไดอารี่';
- let gone=false,dirty=false;const mark=()=>{dirty=true;clearTimeout(timer);timer=setTimeout(save,400)};let timer=0;
- async function save(){clearTimeout(timer);if(gone||!dirty)return true;dirty=false;const v={...x,title:t.value.trim(),note:n.value.trim(),date:inTrip(w.value)?w.value:x.date,edit:Date.now()};try{await write(a=>a.put(v));Object.assign(x,v);return true}catch(e){dirty=true;oops(e);return false}}
- t.oninput=n.oninput=w.onchange=mark;d.addEventListener('close',async()=>{await save();URL.revokeObjectURL(i.src);draw()});
- const ok=button('เสร็จ',async()=>{if(await save())d.close()}),del=button('ลบรูปนี้',async()=>{if(!confirm('ลบรูปนี้ออกจากไดอารี่?'))return;try{await write((a,b)=>{a.delete(x.id);b.delete(x.id)});gone=true;pages=pages.filter(p=>p.id!==x.id);home();d.close()}catch{alert('ลบไม่สำเร็จ ลองใหม่')}});del.className='dquiet';
+ let dirty=false;const mark=()=>{dirty=true;clearTimeout(timer);timer=setTimeout(save,400)};let timer=0;
+ async function save(){clearTimeout(timer);if(!pages.includes(x)||!dirty)return true;dirty=false;const v={...x,title:t.value.trim(),note:n.value.trim(),date:inTrip(w.value)?w.value:x.date,edit:Date.now()};try{await write(a=>a.put(v));Object.assign(x,v);return true}catch(e){dirty=true;oops(e);return false}}
+ t.oninput=n.oninput=w.onchange=mark;d.addEventListener('close',async()=>{await save();URL.revokeObjectURL(i.src);draw();if(x.up!==x.edit)later()});
+ const ok=button('เสร็จ',async()=>{if(await save())d.close()}),del=button('ลบรูปนี้',async()=>{if(!confirm(x.up?'ลบรูปนี้ออกจากไดอารี่ของทุกคน?':'ลบรูปนี้ออกจากไดอารี่?'))return;try{await drop(x.id);if(JJKSync.linked()){gone.set([...gone.get(),x.id]);later()}home();d.close()}catch{alert('ลบไม่สำเร็จ ลองใหม่')}});del.className='dquiet';
  d.append(i,t,n,w,ok,del);try{i.src=URL.createObjectURL(new Blob([await photo(x.id)],{type:'image/jpeg'}))}catch{}}
 // ---------- วาดหน้าหนังสือ (ใช้ทั้งในแอปและ PDF) ----------
 const words=typeof Intl.Segmenter==='function'?new Intl.Segmenter('th',{granularity:'word'}):null,chars=typeof Intl.Segmenter==='function'?new Intl.Segmenter('th',{granularity:'grapheme'}):null;
@@ -135,7 +166,7 @@ async function merge(f){
   await write((a,b)=>{a.put(x);b.put(big,x.id)});if(old){Object.assign(old,x);upd++}else{pages.push(x);added++}}
  return[added,upd]}
 function panel(view){
- if(!root){root=section('📖 ไดอารี่ฮอกไกโด');root.id='diary';const m=el('p','','muted dsay');m.setAttribute('role','status');root.append(el('p','ไล่เก็บรูปตามจุดเช็กอิน แล้วเขียนเรื่องสั้น ๆ แอปจะเรียงเป็นเล่มให้ตามวัน'),el('p','ถ่ายด้วยแอปกล้องแล้วเลือกจากอัลบั้ม จะได้มีรูปต้นฉบับเก็บในเครื่องด้วย','muted'),m,el('div',null,'dbody'))}
+ if(!root){root=section('📖 ไดอารี่ฮอกไกโด');root.id='diary';const m=el('p','','muted dsay');m.setAttribute('role','status');root.append(el('p','ไล่เก็บรูปตามจุดเช็กอิน แล้วเขียนเรื่องสั้น ๆ แอปจะเรียงเป็นเล่มให้ตามวัน'),el('p','ถ่ายด้วยแอปกล้องแล้วเลือกจากอัลบั้ม จะได้มีรูปต้นฉบับเก็บในเครื่องด้วย','muted'),el('p','','dcloud'),button('ซิงก์ไดอารี่ตอนนี้',()=>sync()),m,el('div',null,'dbody'));root.querySelector('.dcloud').setAttribute('role','status')}
  view.append(root);draw()}
 // จุดของวันนี้ที่ยังไม่ได้ถ่าย ใช้ในหน้าแรก
 const today=d=>ready?points().filter(p=>p.date===d&&!pages.some(x=>x.cp===p.id)):[];

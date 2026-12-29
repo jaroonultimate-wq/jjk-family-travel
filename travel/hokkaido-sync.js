@@ -18,6 +18,7 @@ function redraw(){if(trip!=='japan')return;const a=document.activeElement;if(a&&
 function paint(){document.querySelectorAll('.sync-state').forEach(e=>e.textContent=label())}
 function label(){if(!cfg)return'ยังไม่ได้เชื่อม Google Sheet · ขอลิงก์โดยพิมพ์ "เว็บ" ในกลุ่ม LINE';const t=data?.updated?new Date(data.updated).toLocaleString('th-TH',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';return state||(t?'ข้อมูลล่าสุด '+t:'กำลังโหลด')}
 async function call(body){if(!cfg||busy)return'';busy=true;state='กำลังซิงก์…';paint();let msg='';try{const r=await fetch(cfg.url,{method:'POST',body:JSON.stringify({action:'read',...body,key:cfg.key})});const j=await r.json();if(!j.ok)throw Error(j.error);msg=j.message||'';data={updated:j.updated,plan:j.plan,transport:j.transport,hotels:j.hotels,food:j.food};store(DATA,data);state=''}catch(e){state=(e instanceof TypeError||e instanceof SyntaxError?'เชื่อมต่อไม่ได้':e.message)+(data?' · แสดงข้อมูลที่บันทึกไว้ในเครื่อง':'')}busy=false;redraw();return msg||state}
+async function post(body){const r=await fetch(cfg.url,{method:'POST',body:JSON.stringify({...body,key:cfg.key}),signal:AbortSignal.timeout?.(9e4)});return r.json()}
 function bar(s){const b=el('div',null,'flight');b.append(el('p',label(),'muted sync-state'));if(cfg)b.append(button('🔄 ซิงก์ตอนนี้',()=>call()));else b.append(button('เชื่อมข้อมูล',()=>walletGo('settings','sync')));s.append(b)}
 function day(body,date){
  const tr=list('transport').filter(x=>x.date===date).sort(byTime),pl=list('plan').filter(x=>x.date===date).sort(byTime),fo=list('food').filter(x=>x.date===date),ho=list('hotels').filter(x=>x.from===date||x.to===date);
@@ -240,5 +241,5 @@ function places(view){
  }
  const nm=field('text','ชื่อที่เที่ยว'),ci=select(ZONE.map(z=>z[0]),'เมือง'),f=el('div',null,'formgrid');nm.maxLength=60;f.append(nm,ci,button('＋ เพิ่มที่เที่ยว',()=>{const x={name:nm.value.trim(),city:ci.value};if(!x.name)return nm.focus();if(!all().some(y=>id(y)===id(x)))mine.own.push(x);if(!on(x))mine.on.push(id(x));save();nm.value='';zoneAt=x.city;draw()}));
  draw();s.append(el('p','ติ๊กที่ที่อยากไป รายการนี้เก็บเฉพาะเครื่องนี้ แผนจริงจะขึ้นเมื่อใส่ลงชีตแล้ว'),tabs,box,el('h3','เพิ่มที่เที่ยวเอง'),f,sum,el('p','เวลาเปิดเช็ก 29 ธ.ค. 2026 จากเว็บท่องเที่ยว อาจเปลี่ยนตามอากาศและวันหยุด เช็กอีกครั้งก่อนไป','muted'));view.append(s)}
-return{plan:()=>list('plan'),day,flights,transport,hotels,dining,places,settings,home};
+return{plan:()=>list('plan'),linked:()=>!!cfg,post,day,flights,transport,hotels,dining,places,settings,home};
 })();
