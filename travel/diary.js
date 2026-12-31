@@ -34,10 +34,10 @@ async function write(fn){const t=(await open()).transaction(['pages','photos'],'
 const photo=async id=>wrap((await open()).transaction('photos').objectStore('photos').get(id));
 // ---------- ไดอารี่รวมของบ้าน ----------
 const GONE='jjk-diary-gone',gone={get(){try{const v=JSON.parse(localStorage.getItem(GONE));return Array.isArray(v)?v:[]}catch{return[]}},set(v){try{localStorage.setItem(GONE,JSON.stringify(v))}catch{}}};
-let cloud='',busy=false,again=false,soon=0,synced=0;
+let cloud='',busy=false,again=false,soon=0,synced=0,total=0;const have=()=>pages.filter(x=>x.up).length;
 const b64=buf=>{const a=new Uint8Array(buf);let s='';for(let i=0;i<a.length;i+=32768)s+=String.fromCharCode(...a.subarray(i,i+32768));return btoa(s)},unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer;
 const pending=()=>pages.filter(x=>x.up!==x.edit).length+gone.get().length;
-const cloudText=()=>!JJKSync.linked()?'รูปอยู่ในเครื่องนี้เท่านั้น เปิดแอปจากลิงก์ครอบครัวเพื่อให้ทุกคนเห็นรูปกัน':cloud==='old'?'รูปอยู่ในเครื่องนี้เท่านั้น ไดอารี่รวมยังไม่ได้เปิดใช้ในชีต':cloud==='err'?'ยังซิงก์ไม่ได้ รูปอยู่ในเครื่องครบ จะลองใหม่เมื่อมีเน็ต'+(pending()?' · รอส่ง '+pending()+' รายการ':''):cloud==='on'?'ไดอารี่รวมของบ้าน ทุกคนที่มีลิงก์ครอบครัวเห็น แก้ และลบได้ · ซิงก์ล่าสุด '+new Date(synced).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'}):'กำลังเชื่อมไดอารี่รวม…';
+const cloudText=()=>!JJKSync.linked()?'รูปอยู่ในเครื่องนี้เท่านั้น เปิดแอปจากลิงก์ครอบครัวเพื่อให้ทุกคนเห็นรูปกัน':cloud==='old'?'รูปอยู่ในเครื่องนี้เท่านั้น ไดอารี่รวมยังไม่ได้เปิดใช้ในชีต':cloud==='err'?'ยังซิงก์ไม่ได้ รูปอยู่ในเครื่องครบ จะลองใหม่เมื่อมีเน็ต'+(pending()?' · รอส่ง '+pending()+' รายการ':''):cloud==='full'?'พื้นที่ในเครื่องนี้ไม่พอ มีรูปแล้ว '+have()+' จาก '+total+' รูป รูปที่ส่งแล้วยังอยู่ใน Drive ของครอบครัว ลบของที่ไม่ใช้แล้วกดซิงก์อีกครั้ง':cloud==='on'?'ไดอารี่รวมของบ้าน ทุกคนเห็น แก้ และลบได้ · '+(!total?'ยังไม่มีรูป':have()<total?'เครื่องนี้มี '+have()+' จาก '+total+' รูป':'เครื่องนี้เก็บครบ '+total+' รูป')+' · ซิงก์ล่าสุด '+new Date(synced).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'}):'กำลังเชื่อมไดอารี่รวม…';
 const note=t=>{const m=root?.querySelector('.dcloud');if(m)m.textContent=t||cloudText()};
 const later=()=>{clearTimeout(soon);soon=setTimeout(sync,1500)};
 async function drop(id){await write((a,b)=>{a.delete(id);b.delete(id)});pages=pages.filter(p=>p.id!==id)}
@@ -49,7 +49,7 @@ async function sync(){
   for(const id of gone.get()){await ask({op:'del',id});gone.set(gone.get().filter(x=>x!==id))}
   const far=(await ask({op:'list'})).pages.filter(p=>p&&/^[a-z0-9-]{8,60}$/.test(p.id)),map=new Map(far.map(p=>[p.id,p])),s=(v,n)=>typeof v==='string'?v.slice(0,n):'';
   const tidy=p=>({id:p.id,cp:s(p.cp,120),title:s(p.title,60),city:s(p.city,60),date:p.date,note:s(p.note,400),at:+p.at||0,edit:+p.edit||0,up:+p.edit||0});
-  const want=[];
+  const want=[];total=far.filter(p=>!p.gone).length;
   for(const p of far){const me=pages.find(x=>x.id===p.id);if(p.gone){if(me){await drop(p.id);changed=true}continue}if(typeof p.date!=='string'||!/^\d{4}-\d\d-\d\d$/.test(p.date)||!inTrip(p.date)||gone.get().includes(p.id))continue;
    if(!me)want.push(p);else if(tidy(p).edit>me.edit){const v={...me,...tidy(p)};await write(a=>a.put(v));Object.assign(me,v);changed=true}else if(tidy(p).edit===me.edit&&me.up!==me.edit){me.up=me.edit;await write(a=>a.put({...me}))}}
   const send=pages.filter(x=>{const p=map.get(x.id);return!p||x.edit>(+p.edit||0)});let n=0;
@@ -57,10 +57,11 @@ async function sync(){
   for(let i=0;i<want.length;i+=3){note('กำลังรับรูป '+Math.min(i+3,want.length)+' จาก '+want.length);const part=want.slice(i,i+3),{photos}=await ask({op:'get',ids:part.map(p=>p.id)});
    for(const p of part){if(!photos?.[p.id]||pages.some(x=>x.id===p.id)||gone.get().includes(p.id))continue;const big=unb64(photos[p.id]);if(big.byteLength<4||new DataView(big).getUint16(0)!==0xffd8)continue;let thumb;try{thumb=await jpeg(shrink(await picture(new Blob([big],{type:'image/jpeg'})),320),.75)}catch{continue}const x={...tidy(p),thumb};await write((a,b)=>{a.put(x);b.put(big,x.id)});pages.push(x);changed=true}
    if(changed)draw()}
-  cloud='on';synced=Date.now()}catch(e){cloud=e.old?'old':'err';if(!e.old)console.warn('diary sync',e.message)}
+  total=far.filter(p=>!p.gone).length+send.filter(x=>!map.has(x.id)&&x.up).length;if(want.length)navigator.storage?.persist?.().catch(()=>{});cloud='on';synced=Date.now()}catch(e){cloud=e.old?'old':e.name==='QuotaExceededError'?'full':'err';if(!e.old)console.warn('diary sync',e.message)}
  busy=false;if(changed){draw();home()}else note();if(again&&cloud==='on')later()}
 addEventListener('online',later);document.addEventListener('visibilitychange',()=>{if(!document.hidden)later()});
-setInterval(()=>{if(root?.offsetParent)sync()},12e4);
+// ซิงก์เองทุกหน้าขณะเปิดแอป ไม่ต้องเข้าไดอารี่ก่อน
+setInterval(()=>sync(),9e4);
 async function init(){try{pages=await wrap((await open()).transaction('pages').objectStore('pages').getAll());ready=true}catch{failed=true}draw();home();sync()}
 const home=()=>{if(trip==='japan'&&!document.getElementById('walletdash').hidden)JJKSync.home()};
 const jpeg=(c,q)=>new Promise((ok,no)=>c.toBlob(b=>b?ok(b.arrayBuffer()):no(Error('image')),'image/jpeg',q));
@@ -68,14 +69,50 @@ function shrink(img,max){const k=Math.min(1,max/Math.max(img.naturalWidth,img.na
 async function picture(blob){const u=URL.createObjectURL(blob),i=new Image();i.src=u;try{await i.decode();return i}finally{setTimeout(()=>URL.revokeObjectURL(u),3e4)}}
 const uid=()=>Date.now().toString(36)+'-'+[...crypto.getRandomValues(new Uint8Array(8))].map(x=>x.toString(16).padStart(2,'0')).join('');
 const oops=e=>alert(e?.name==='QuotaExceededError'?'พื้นที่ในเครื่องไม่พอ รูปนี้ยังไม่ได้บันทึก ลบของที่ไม่ใช้แล้วลองใหม่':'บันทึกไม่สำเร็จ รูปนี้ยังไม่ได้เก็บ ลองใหม่อีกครั้ง');
-async function addFiles(files,p){
- const added=[];let bad=0;say('กำลังบันทึกรูป…');
+// ---------- กันรูปซ้ำ ----------
+// ย่อรูปเป็นขาวดำ 32x32 แล้วเทียบกัน จึงจับรูปเดียวกันที่ส่งต่อทางแชทแล้วถูกบีบอัดได้ คำนวณในเครื่องเท่านั้น
+const N=32,OKPAIR='jjk-diary-notdup',okPairs=()=>{try{const v=JSON.parse(localStorage.getItem(OKPAIR));return Array.isArray(v)?v:[]}catch{return[]}},pairId=(a,b)=>[a.id,b.id].sort().join('+');
+const allow=(a,b)=>{try{localStorage.setItem(OKPAIR,JSON.stringify([...new Set([...okPairs(),pairId(a,b)])].slice(-500)))}catch{}};
+const sigs=new Map;
+function sigOf(img){const c=document.createElement('canvas');c.width=c.height=N;const g=c.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.fillStyle='#fff';g.fillRect(0,0,N,N);g.drawImage(shrink(img,256),0,0,N,N);const d=g.getImageData(0,0,N,N).data,v=new Float32Array(N*N);let m=0;for(let i=0;i<v.length;i++)m+=v[i]=d[i*4]*.3+d[i*4+1]*.59+d[i*4+2]*.11;m/=v.length;let s=0;for(const x of v)s+=(x-m)**2;return{v,s:s/v.length,r:img.naturalWidth/img.naturalHeight}}
+async function sigFor(x){if(!sigs.has(x.id))try{sigs.set(x.id,sigOf(await picture(new Blob([x.thumb],{type:'image/jpeg'}))))}catch{sigs.set(x.id,null)}return sigs.get(x.id)}
+function same(a,b){if(!a||!b||Math.abs(a.r/b.r-1)>.03)return false;const lim=.012*Math.max(16,Math.min(a.s,b.s))*a.v.length;let d=0;for(let i=0;i<a.v.length;i++){d+=(a.v[i]-b.v[i])**2;if(d>lim)return false}return true}
+// รูปเดียวกันที่ใช้กับตราประทับกับจุดเช็กอินคนละที่ ไม่ถือว่าซ้ำ
+const clash=(a,b)=>a===b||!a||!b||!(a.startsWith('s|')||b.startsWith('s|'));
+async function twin(sig,cp){for(const x of sorted())if(clash(cp,x.cp)&&same(sig,await sigFor(x)))return x;return null}
+let pairs=[],scanning=false,seen=new Set;
+async function scan(){
+ if(scanning||!ready)return;scanning=true;try{let fresh=0;
+  for(const x of [...pages]){if(seen.has(x.id))continue;const s=await sigFor(x);for(const y of pages)if(y!==x&&seen.has(y.id)&&clash(x.cp,y.cp)&&same(s,sigs.get(y.id))&&!okPairs().includes(pairId(x,y))){pairs.push([x,y]);fresh++}seen.add(x.id)}
+  if(fresh)draw()}finally{scanning=false}}
+const openPairs=()=>{const ok=okPairs();return pairs=pairs.filter(([a,b])=>pages.includes(a)&&pages.includes(b)&&clash(a.cp,b.cp)&&!ok.includes(pairId(a,b)))};
+// ทุกเครื่องต้องเลือกเก็บรูปเดียวกันเสมอ จะได้ไม่มีใครลบคนละรูปจนหายทั้งคู่: เก็บไฟล์ใหญ่กว่า ถ้าเท่ากันเก็บใบที่ลงก่อน
+async function keepOne(a,b){
+ const A=await photo(a.id),B=await photo(b.id);if(!A||!B||!pages.includes(a)||!pages.includes(b))return;
+ const first=B.byteLength-A.byteLength||a.at-b.at||(a.id<b.id?-1:1),[x,y]=first<0?[a,b]:[b,a],note=!y.note||x.note.includes(y.note)?x.note:x.note?x.note+'\n'+y.note:y.note;
+ if(note.length>400){alert('เรื่องเล่าของสองรูปรวมกันยาวเกินไป แตะรูปเพื่อย่อข้อความก่อน แล้วลองอีกครั้ง');return}
+ const v={...x,note,...(x.cp?{}:{cp:y.cp,city:x.city||y.city}),title:x.title||y.title};
+ if(['note','cp','title','city'].some(k=>v[k]!==x[k])){v.edit=Math.max(Date.now(),x.edit+1);await write(s=>s.put(v));Object.assign(x,v)}
+ await drop(y.id);if(JJKSync.linked()){gone.set([...gone.get(),y.id]);later()}}
+function dupCard(){
+ const r=openPairs();if(!r.length)return null;const [a,b]=r[0],c=el('div',null,'ddup'),acts=el('div',null,'pinrow');
+ const one=button('เก็บรูปเดียว',async()=>{one.disabled=both.disabled=true;try{await keepOne(a,b)}catch(e){oops(e)}draw();home()}),both=button('ไม่ซ้ำ เก็บทั้งคู่',()=>{allow(a,b);draw()});acts.append(one,both);
+ c.append(el('b','น่าจะเป็นรูปเดียวกัน'+(r.length>1?' · เหลือ '+r.length+' คู่':'')),thumbs([a,b]),el('p','เก็บรูปเดียวจะเก็บใบที่ชัดกว่า และรวมเรื่องเล่าของทั้งสองใบให้','muted'),acts);return c}
+// ถามก่อนลงรูปที่มีอยู่แล้ว ปิดหน้าต่าง = ไม่ลงซ้ำ
+const askDup=rows=>new Promise(ok=>{const d=sheet('dedit','รูปนี้มีในไดอารี่แล้ว'),w=el('div',null,'dthumbs');let yes=false;for(const r of rows.slice(0,9)){const s=el('span'),i=el('img');i.src=URL.createObjectURL(new Blob([r.old.thumb],{type:'image/jpeg'}));i.onload=i.onerror=()=>URL.revokeObjectURL(i.src);i.alt=r.old.title||'รูปที่มีอยู่แล้ว';s.append(i,el('small',[r.old.title,day(r.old.date)].filter(Boolean).join(' · ')));w.append(s)}
+ const no=button('ไม่ลงซ้ำ',()=>d.close()),go=button('ลงอยู่ดี',()=>{yes=true;d.close()});go.className='dquiet';d.append(el('h3',rows.length>1?rows.length+' รูปนี้มีในไดอารี่แล้ว':'รูปนี้มีในไดอารี่แล้ว'),w,no,go);d.addEventListener('close',()=>ok(yes))});
+async function addFiles(files,p,force){
+ const added=[],dups=[];let bad=0;say('กำลังบันทึกรูป…');
  for(const f of files){let img;try{img=await picture(f)}catch{bad++;continue}
+  if(!force){const old=await twin(sigOf(img),p?.id||'');if(old){dups.push({f,old});continue}}
   try{const big=await jpeg(shrink(img,1600),.84),thumb=await jpeg(shrink(img,320),.75),shot=jpDay(f.lastModified||Date.now()),now=jpDay(Date.now());
    const x={id:uid(),cp:p?.id||'',title:p?.title||'',city:p&&p.city!=='ที่ไหนก็ได้'?p.city:'',date:inTrip(shot)?shot:inTrip(now)?now:p?.date||FIRST,note:'',at:Date.now(),edit:Date.now(),thumb};
-   await write((a,b)=>{a.put(x);b.put(big,x.id)});pages.push(x);added.push(x)}catch(e){oops(e);break}}
+   await write((a,b)=>{a.put(x);b.put(big,x.id)});pages.push(x);added.push(x);const s=sigOf(img);if(force)for(const y of pages)if(y!==x&&same(s,await sigFor(y)))allow(x,y)}catch(e){oops(e);break}}
  if(added.length)navigator.storage?.persist?.().catch(()=>{});
  draw();home();if(added.length)later();say(added.length?'บันทึกแล้ว '+added.length+' รูป':'');if(bad)alert('เปิดไม่ได้ '+bad+' ไฟล์ ใช้รูป JPG หรือ PNG');
+ if(dups.length){if(await askDup(dups))return addFiles(dups.map(x=>x.f),p,true);
+  for(const {old} of dups)if(p&&!old.cp&&pages.includes(old)){const v={...old,cp:p.id,title:old.title||p.title,city:old.city||(p.city!=='ที่ไหนก็ได้'?p.city:''),edit:Math.max(Date.now(),old.edit+1)};try{await write(a=>a.put(v));Object.assign(old,v);later()}catch(e){oops(e)}}
+  draw();home();say((added.length?'บันทึกแล้ว '+added.length+' รูป · ':'')+'ข้ามรูปซ้ำ '+dups.length+' รูป')}
  if(added.length===1)edit(added[0])}
 // ---------- หน้าจอ ----------
 const say=t=>{const m=root?.querySelector('.dsay');if(m)m.textContent=t};
@@ -87,11 +124,11 @@ function draw(){
  if(!ready){box.append(el('p','กำลังเปิดไดอารี่…','muted'));return}
  const all=points(),got=p=>pages.filter(x=>x.cp===p.id),done=all.filter(p=>got(p).length).length;
  const top=el('div',null,'dtop'),bar=el('progress');bar.max=all.length;bar.value=done;bar.setAttribute('aria-label','ความคืบหน้า');
- top.append(el('strong','เก็บแล้ว '+done+' จาก '+all.length+' จุด'),bar,el('p',pages.length?'ในเล่มมี '+pages.length+' รูป':'ถ่ายรูปแรก แล้วเล่มจะเริ่มขึ้นที่นี่'),button('เปิดอ่านไดอารี่',()=>read()));box.append(top);
+ top.append(el('strong','เก็บแล้ว '+done+' จาก '+all.length+' จุด'),bar,el('p',pages.length?'ในเล่มมี '+pages.length+' รูป':'ถ่ายรูปแรก แล้วเล่มจะเริ่มขึ้นที่นี่'),button('เปิดอ่านไดอารี่',()=>read()));box.append(top);const dup=dupCard();if(dup)box.append(dup);scan();
  const free=el('div',null,'pinrow');free.append(picker('เพิ่มรูปอื่น ๆ',null));box.append(free);
  const names=[...new Set(all.map(p=>p.city))];
  for(const c of names){const rows=all.filter(p=>p.city===c);box.append(el('h3',c));for(const p of rows){const mine=got(p),a=el('article',null,'dpoint'+(mine.length?' got':'')),h=el('div',null,'dhead'),t=el('div');
-  t.append(el('b',p.title),el('p',(p.date?day(p.date)+' · ':'')+p.tip));h.append(el('span',mine.length?'✓':'','dstamp'),t);a.append(h);if(mine.length){h.firstChild.setAttribute('role','img');h.firstChild.setAttribute('aria-label','เก็บแล้ว');a.append(thumbs(mine))}
+  t.append(el('b',p.title),el('p',mine.length?'บ้านเราเก็บจุดนี้แล้ว '+mine.length+' รูป':(p.date?day(p.date)+' · ':'')+p.tip));h.append(el('span',mine.length?'✓':'','dstamp'),t);a.append(h);if(mine.length){h.firstChild.setAttribute('role','img');h.firstChild.setAttribute('aria-label','เก็บแล้ว');a.append(thumbs(mine))}
   const r=el('div',null,'pinrow');r.append(picker('เลือกจากอัลบั้ม',p),picker('ถ่ายเลย',p,true));a.append(r);box.append(a)}}
  const ids=new Set(all.map(p=>p.id)),rest=sorted().filter(x=>!ids.has(x.cp));if(rest.length)box.append(el('h3','รูปอื่น ๆ'),thumbs(rest));
  box.append(el('h3','เก็บเล่มไว้ดูภายหลัง'),keep())}
