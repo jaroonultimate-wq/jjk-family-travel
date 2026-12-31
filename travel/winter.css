@@ -151,14 +151,16 @@ html[data-move]::view-transition-old(root),html[data-move]::view-transition-new(
 html[data-move]::view-transition-new(root){animation-name:mv-in}
 html[data-move=next]{--in:100%;--out:-100%}html[data-move=prev]{--in:-100%;--out:100%}
 @keyframes mv-out{to{transform:translateX(var(--out))}}@keyframes mv-in{from{transform:translateX(var(--in))}}
-/* เปิดจากปุ่มและปิดกลับ: หน้าเก่าจางก่อน หน้าใหม่ค่อยขึ้น */
-html[data-move=open]::view-transition-old(root),html[data-move=close]::view-transition-old(root){animation:mv-hide .1s linear both}
-html[data-move=open]::view-transition-new(root){animation:mv-rise .28s .04s cubic-bezier(.2,.8,.2,1) both}html[data-move=close]::view-transition-new(root){animation:mv-hide .2s .04s linear reverse both}
-@keyframes mv-hide{to{opacity:0}}@keyframes mv-rise{from{opacity:0;transform:translateY(26px)}}
+/* เปิดจากปุ่มและปิดกลับ: moves.js ขยายหน้าใหม่ออกจากปุ่ม */
+html[data-move=open]::view-transition,html[data-move=close]::view-transition{background:#0b2342}
+html[data-move=open]::view-transition-old(root),html[data-move=open]::view-transition-new(root),html[data-move=close]::view-transition-old(root),html[data-move=close]::view-transition-new(root){animation:none}
+html[data-move=close]::view-transition-old(root){z-index:1}
+/* หัวหน้าจออยู่กับที่ มีแค่เนื้อหาที่เลื่อน */
+html[data-move=next] #home,html[data-move=prev] #home{view-transition-name:hd-home}html[data-move=next] main>h1,html[data-move=prev] main>h1{view-transition-name:hd-title}html[data-move=next] main>h1+p,html[data-move=prev] main>h1+p{view-transition-name:hd-sub}html[data-move=next] #walletcrumb,html[data-move=prev] #walletcrumb{view-transition-name:hd-crumb}
+::view-transition-group(hd-home),::view-transition-group(hd-title),::view-transition-group(hd-sub),::view-transition-group(hd-crumb){animation-duration:.3s;animation-timing-function:cubic-bezier(.2,.8,.2,1)}
+::view-transition-old(hd-home),::view-transition-old(hd-title),::view-transition-old(hd-sub),::view-transition-old(hd-crumb){animation-duration:.12s}::view-transition-new(hd-home),::view-transition-new(hd-title),::view-transition-new(hd-sub),::view-transition-new(hd-crumb){animation-duration:.2s}
+#puff{position:fixed;inset:0;z-index:60;pointer-events:none;view-transition-name:puff}#puff i{position:absolute;border-radius:50%;background:#fff;box-shadow:0 0 0 1px #9fd0e8}::view-transition-new(puff),::view-transition-old(puff){animation:none}
 #walletbar button{-webkit-tap-highlight-color:transparent}
-html::view-transition-group(spot){animation-duration:.34s;animation-timing-function:cubic-bezier(.2,.85,.25,1)}
-html::view-transition-image-pair(spot){overflow:clip;border-radius:16px}
-html::view-transition-old(spot),html::view-transition-new(spot){width:100%;height:100%;object-fit:cover;object-position:0 50%;overflow:clip;mix-blend-mode:normal}
-html::view-transition-old(spot){animation:none}html::view-transition-new(spot){animation:mv-hide .18s .04s linear reverse both}
+html::view-transition-group(spot){overflow:clip}html::view-transition-image-pair(spot){display:block}html::view-transition-old(spot),html::view-transition-new(spot){animation:none;width:100%;height:100%;object-fit:none;object-position:50% 45%;mix-blend-mode:normal}
 @media(prefers-reduced-motion:no-preference){html:not([data-move]) #walletdash:not([hidden]) .snowmap{view-transition-name:ticket}}
-::view-transition-group(ticket){animation-duration:.42s;animation-timing-function:cubic-bezier(.2,.85,.25,1)}::view-transition-image-pair(ticket){overflow:clip;border-radius:26px}::view-transition-old(ticket),::view-transition-new(ticket){width:100%;height:100%;object-fit:cover;object-position:50% 0;mix-blend-mode:normal}::view-transition-old(ticket){animation:none}::view-transition-new(ticket){animation:tk-in .2s .06s linear both}@keyframes tk-in{from{opacity:0}}
+::view-transition-group(ticket){animation-duration:.42s;animation-timing-function:cubic-bezier(.2,.85,.25,1)}::view-transition-image-pair(ticket){overflow:clip;border-radius:26px}::view-transition-old(ticket),::view-transition-new(ticket){width:100%;height:100%;object-fit:cover;object-position:50% 0;mix-blend-mode:normal}::view-transition-old(ticket){animation:none}::view-transition-new(ticket){animation:tk-in .14s .06s linear both}@keyframes tk-in{from{opacity:0}}
