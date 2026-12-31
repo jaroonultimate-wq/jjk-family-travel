@@ -179,6 +179,7 @@ function home(){
  const days=Math.round((Date.parse(START)-Date.parse(today))/864e5),nth=1-days;
  if(after){const hero=el('section',null,'nowhero'),cap=el('div');cap.append(el('span','💙 ขอบคุณสำหรับทริปนี้'),el('h2','จบทริปฮอกไกโดแล้ว'));hero.append(cap);box.append(hero,button('📖 เปิดอ่านไดอารี่',()=>JJKDiary.read()),button('📸 เปิดความทรงจำ',()=>walletGo('memory')));grid.before(box);return}
  grid.before(box);
+ const stamp=before?null:JJKStamps.home();if(stamp)box.append(stamp);
  const card=(tone,head,main,sub,...acts)=>{const c=el('section',null,'nowcard '+tone);c.append(el('small',head),el('strong',main));if(sub)c.append(el('p',sub));if(acts.length){const r=el('div',null,'pinrow');r.append(...acts);c.append(r)}box.append(c)};
  const pin=(label,url)=>{const a=out(label,url);a.className='button';return a};
  const eats=FOOD.map(x=>({x,p:picked(x)})).filter(q=>q.p&&q.p[0]===day);
@@ -289,5 +290,8 @@ function ski(view){
  s.append(el('h3','ร้านเช่านอกลาน'),el('p','ยังไม่พบร้านนอกลานที่บอกราคาไว้ใกล้คิตะนากานุมะ ซันไลบา หรือนานาเอะ ที่ใกล้สุดคือสองร้านแถวสนามบิน เช่าที่ลานง่ายกว่า เพราะลองไซซ์ได้'),shop,wear,
   el('h3','ที่พักคืนอื่น'),el('p','15–19 ม.ค. ยังไม่ได้สรุปที่พัก จะเพิ่มลานใกล้ ๆ ให้เมื่อเลือกแล้ว · นาโกย่า 21 ม.ค. เป็นคืนก่อนบิน จึงไม่ได้ใส่ลานสกี'),
   button('🎡 ไปติ๊กลานที่อยากไป',()=>walletGo('plan','places')),el('p','ราคาเช็ก 29 ธ.ค. 2026 จากเว็บของลานและร้าน ยกเว้นที่บอกไว้ หิมะยังไม่เต็ม บางเส้นทางยังปิด เช็กเว็บลานเช้าวันที่จะไป','muted'));calc();view.append(s)}
-return{ski,notes,plan:()=>list('plan'),linked:()=>!!cfg,post,day,flights,transport,hotels,dining,places,settings,home};
+// ใช้กับสมุดตราประทับ: ชื่อโรงแรมมาจากชีตเท่านั้น คนที่ไม่ได้เข้าจากลิงก์ครอบครัวเห็นแค่เมือง
+const nights=()=>{const at=d=>STAY.filter(x=>x[0]<=d).pop()?.[1]||'',h=cfg?list('hotels').filter(x=>x.from&&x.to>x.from&&x.from<'2027-01-22'):[];return h.length?h.map(x=>({from:x.from,to:x.to,name:x.name,city:at(x.from),url:map(x.name,x.address)})).sort((a,b)=>a.from.localeCompare(b.from)):STAY.slice(0,-1).map(([from,city],i)=>({from,to:STAY[i+1][0],name:'',city})).filter(x=>x.city)};
+const foods=()=>{const town=x=>{const z=ZONES.find(z=>z[0]===x.near)?.[0].replace('ที่พัก','');return z==='Lanshan Hotel'||x.city==='ยูนิ'?'นากานุมะ':z||x.city||'เมืองอื่น'},have=new Set(FOOD.map(x=>x.name.toLowerCase()));return[...FOOD,...list('food').filter(x=>!have.has(x.name.toLowerCase()))].map(x=>({name:x.name,type:x.type||'ร้านอาหาร',zone:town(x),url:pinOf(x)}))};
+return{ski,notes,nights,foods,map,out,plan:()=>list('plan'),linked:()=>!!cfg,post,day,flights,transport,hotels,dining,places,settings,home};
 })();

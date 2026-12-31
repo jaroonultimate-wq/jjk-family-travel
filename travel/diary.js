@@ -82,7 +82,7 @@ const say=t=>{const m=root?.querySelector('.dsay');if(m)m.textContent=t};
 function picker(label,p,camera){const b=button(label,()=>{const f=el('input');f.type='file';f.accept='image/*';if(camera)f.setAttribute('capture','environment');else f.multiple=true;f.hidden=true;f.onchange=()=>{const v=[...f.files];f.remove();if(v.length)addFiles(v,p)};document.body.append(f);f.click()});b.setAttribute('aria-label',label+(p?' '+p.title:''));return b}
 function thumbs(rows){const r=el('div',null,'dthumbs');for(const x of rows){const b=button('',()=>edit(x)),i=el('img'),u=URL.createObjectURL(new Blob([x.thumb],{type:'image/jpeg'}));i.src=u;i.onload=i.onerror=()=>URL.revokeObjectURL(u);i.alt=x.note||x.title||'รูปในไดอารี่';b.append(i);b.setAttribute('aria-label','แก้ไขรูป '+(x.title||day(x.date)));r.append(b)}return r}
 function draw(){
- if(!root)return;note(busy?'กำลังซิงก์ไดอารี่…':'');root.querySelector('.dcloud').nextSibling.hidden=!JJKSync.linked();const box=root.querySelector('.dbody');box.replaceChildren();
+ if(!root)return;JJKStamps.draw();note(busy?'กำลังซิงก์ไดอารี่…':'');root.querySelector('.dcloud').nextSibling.hidden=!JJKSync.linked();const box=root.querySelector('.dbody');box.replaceChildren();
  if(failed){box.append(el('p','เครื่องนี้เก็บรูปในแอปไม่ได้ ลองเปิดในหน้าต่างปกติ ไม่ใช่โหมดส่วนตัว','bagwarn'));return}
  if(!ready){box.append(el('p','กำลังเปิดไดอารี่…','muted'));return}
  const all=points(),got=p=>pages.filter(x=>x.cp===p.id),done=all.filter(p=>got(p).length).length;
@@ -166,10 +166,14 @@ async function merge(f){
   await write((a,b)=>{a.put(x);b.put(big,x.id)});if(old){Object.assign(old,x);upd++}else{pages.push(x);added++}}
  return[added,upd]}
 function panel(view){
- if(!root){root=section('📖 ไดอารี่ฮอกไกโด');root.id='diary';const m=el('p','','muted dsay');m.setAttribute('role','status');root.append(el('p','ไล่เก็บรูปตามจุดเช็กอิน แล้วเขียนเรื่องสั้น ๆ แอปจะเรียงเป็นเล่มให้ตามวัน'),el('p','ถ่ายด้วยแอปกล้องแล้วเลือกจากอัลบั้ม จะได้มีรูปต้นฉบับเก็บในเครื่องด้วย','muted'),el('p','','dcloud'),button('ซิงก์ไดอารี่ตอนนี้',()=>sync()),m,el('div',null,'dbody'));root.querySelector('.dcloud').setAttribute('role','status')}
- view.append(root);draw()}
+ if(!root){root=section('📖 ไดอารี่ฮอกไกโด');root.id='diary';const m=el('p','','muted dsay');m.setAttribute('role','status');root.append(el('p','ไล่เก็บรูปตามจุดเช็กอิน แล้วเขียนเรื่องสั้น ๆ แอปจะเรียงเป็นเล่มให้ตามวัน'),el('p','ถ่ายด้วยแอปกล้องแล้วเลือกจากอัลบั้ม จะได้มีรูปต้นฉบับเก็บในเครื่องด้วย','muted'),el('p','','dcloud'),button('ซิงก์ไดอารี่ตอนนี้',()=>sync()),m,el('div',null,'dbody'));root.querySelector('.dcloud').setAttribute('role','status');
+  const h=root.firstChild,shots=el('div',null,'dshots');h.remove();shots.append(...root.childNodes);const seg=el('div',null,'dseg');seg.setAttribute('role','tablist');for(const [k,t] of [['shots','รูปและจุดเช็กอิน'],['stamps','สมุดตราประทับ']]){const b=button(t,()=>pick(k));b.dataset.k=k;b.setAttribute('role','tab');seg.append(b)}root.append(h,seg,shots,JJKStamps.panel())}
+ else JJKStamps.panel();
+ view.append(root);draw();pick(part)}
+let part='shots';
+function pick(k){part=k;if(!root)return;root.querySelector('.dshots').hidden=k!=='shots';root.querySelector('#stamps').hidden=k!=='stamps';root.querySelectorAll('.dseg button').forEach(b=>b.setAttribute('aria-selected',b.dataset.k===k))}
 // จุดของวันนี้ที่ยังไม่ได้ถ่าย ใช้ในหน้าแรก
 const today=d=>ready?points().filter(p=>p.date===d&&!pages.some(x=>x.cp===p.id)):[];
 addEventListener('load',init);
-return{panel,today,read};
+return{panel,today,read,photos:()=>pages,picker,thumbs,sheet,tab:pick};
 })();
