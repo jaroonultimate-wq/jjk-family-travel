@@ -68,3 +68,5 @@ footer{text-align:center;padding-top:22px;font-size:13px;color:#3d3a22}
 @keyframes ready{from{transform:scale(2.4) rotate(-24deg);opacity:0}70%{transform:scale(.92) rotate(-10deg);opacity:1}}
 @keyframes stamp{from{transform:scale(2.4) rotate(-30deg);opacity:0}70%{transform:scale(.92) rotate(-12deg);opacity:1}}
 @media(prefers-reduced-motion:reduce){*,*:after,*:before{animation:none!important;transition:none!important}}
+@media(prefers-reduced-motion:no-preference){#cards .trip[data-trip=japan] .ticket{view-transition-name:ticket}}
+::view-transition-group(ticket){animation-duration:.42s;animation-timing-function:cubic-bezier(.2,.85,.25,1)}::view-transition-image-pair(ticket){overflow:clip;border-radius:26px}::view-transition-old(ticket),::view-transition-new(ticket){width:100%;height:100%;object-fit:cover;object-position:50% 0;mix-blend-mode:normal}::view-transition-old(ticket){animation:none}::view-transition-new(ticket){animation:tk-in .2s .06s linear both}@keyframes tk-in{from{opacity:0}}

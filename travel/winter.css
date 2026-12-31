@@ -136,3 +136,29 @@ body[data-trip=japan] #view .skistep button{width:46px;min-height:46px;padding:0
 .skitot{background:#ffd23f;color:#17233a;border-radius:16px;padding:10px 14px;margin:10px 0;display:grid}.skitot strong{font-size:24px;line-height:1.3}.place .skitot small{background:none;padding:0;color:#17233a;font-size:14px}
 .skitab{width:100%;border-collapse:collapse;margin:10px 0;font-size:15px}.skitab caption{text-align:left;font-weight:600;color:#12355f;padding:4px 0}.skitab th,.skitab td{border-top:1px solid #cfe2ef;padding:8px 4px;text-align:left;font-weight:400}.skitab tr:first-of-type th{font-weight:600;font-size:14px}.skitab :is(td,th):not(:first-child){text-align:right;white-space:nowrap}
 .skicard summary{min-height:44px;display:flex;align-items:center;font-weight:600;color:#1d4f91;cursor:pointer}
+/* เปลี่ยนหน้า: ทำงานคู่กับ moves.js และเชื่อมกับหน้ารวม */
+.barpill{display:none}
+body[data-trip=japan] .barpill{display:block;position:absolute;left:0;top:0;border-radius:17px;background:#fff0b8;transition:transform .32s cubic-bezier(.3,1.35,.5,1);pointer-events:none}body[data-trip=japan] .barpill[hidden]{display:none}
+body[data-trip=japan] #walletbar button{position:relative}
+body[data-trip=japan] #walletbar button.active .jjk-icon{animation:barhop .34s ease-out}
+@keyframes barhop{40%{transform:translateY(-5px) scale(1.1)}}
+html[data-move] #walletbar{view-transition-name:bar}
+html[data-move]::view-transition{pointer-events:none}
+html[data-move]::view-transition-old(bar){display:none}html[data-move]::view-transition-new(bar){animation:none}
+html[data-move]::view-transition-group(root){animation:none}
+/* แถบล่าง: ดันหน้าออกข้างแบบทึบ ตัวหนังสือสองหน้าจึงไม่ซ้อนกัน */
+html[data-move]::view-transition-old(root),html[data-move]::view-transition-new(root){mix-blend-mode:normal;animation:mv-out .34s cubic-bezier(.3,.8,.2,1) both}
+html[data-move]::view-transition-new(root){animation-name:mv-in}
+html[data-move=next]{--in:100%;--out:-100%}html[data-move=prev]{--in:-100%;--out:100%}
+@keyframes mv-out{to{transform:translateX(var(--out))}}@keyframes mv-in{from{transform:translateX(var(--in))}}
+/* เปิดจากปุ่มและปิดกลับ: หน้าเก่าจางก่อน หน้าใหม่ค่อยขึ้น */
+html[data-move=open]::view-transition-old(root),html[data-move=close]::view-transition-old(root){animation:mv-hide .1s linear both}
+html[data-move=open]::view-transition-new(root){animation:mv-rise .28s .04s cubic-bezier(.2,.8,.2,1) both}html[data-move=close]::view-transition-new(root){animation:mv-hide .2s .04s linear reverse both}
+@keyframes mv-hide{to{opacity:0}}@keyframes mv-rise{from{opacity:0;transform:translateY(26px)}}
+#walletbar button{-webkit-tap-highlight-color:transparent}
+html::view-transition-group(spot){animation-duration:.34s;animation-timing-function:cubic-bezier(.2,.85,.25,1)}
+html::view-transition-image-pair(spot){overflow:clip;border-radius:16px}
+html::view-transition-old(spot),html::view-transition-new(spot){width:100%;height:100%;object-fit:cover;object-position:0 50%;overflow:clip;mix-blend-mode:normal}
+html::view-transition-old(spot){animation:none}html::view-transition-new(spot){animation:mv-hide .18s .04s linear reverse both}
+@media(prefers-reduced-motion:no-preference){html:not([data-move]) #walletdash:not([hidden]) .snowmap{view-transition-name:ticket}}
+::view-transition-group(ticket){animation-duration:.42s;animation-timing-function:cubic-bezier(.2,.85,.25,1)}::view-transition-image-pair(ticket){overflow:clip;border-radius:26px}::view-transition-old(ticket),::view-transition-new(ticket){width:100%;height:100%;object-fit:cover;object-position:50% 0;mix-blend-mode:normal}::view-transition-old(ticket){animation:none}::view-transition-new(ticket){animation:tk-in .2s .06s linear both}@keyframes tk-in{from{opacity:0}}
