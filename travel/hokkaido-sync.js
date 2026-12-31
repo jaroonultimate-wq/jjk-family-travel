@@ -162,6 +162,7 @@ function snowMap(day,head,count){
  all.forEach((x,i)=>{const c=el('article',null,'spot'),h=el('div',null,'spothead'),t=el('div'),none=!x.city&&!x.name,nights=x.to-x.from;h.append(el('i',x.pin>=0?String(x.pin+1):none?'?':'•'),t);
   t.append(el('small',(i===now?'คืนนี้ · ':'')+'คืน '+(nights>1?x.from+'–'+(x.to-1):x.from)+' ม.ค. · '+nights+' คืน'),el('strong',x.city||x.name||'ยังไม่ได้สรุปที่พัก'),el('p',x.city?x.name?'🏨 '+x.name:cfg?'ยังไม่มีชื่อโรงแรมในชีต':'ชื่อโรงแรมจะขึ้นเมื่อเปิดจากลิงก์ครอบครัว':none?'เลือกและยืนยันที่พักก่อนเดินทาง':''),el('p','เช็กอิน '+x.from+' ม.ค. → เช็กเอาต์ '+x.to+' ม.ค.'));
   if(none)c.classList.add('none');const r=el('div',null,'spotacts');r.append(button('ดูที่พัก',()=>walletGo('transport','hotels')));if(x.pin>=0&&x.date===SPOTS[x.pin][2])r.append(button('ร้านใกล้ที่พัก',()=>{tab='near';zone=SPOTS[x.pin][1];render();walletGo('foodie','dining')}));c.append(h,r);strip.append(c)});
+ JJKPlay.snow(sea);
  const prev=button('‹',()=>go(at-1)),next=button('›',()=>go(at+1));prev.setAttribute('aria-label','ที่พักก่อนหน้า');next.setAttribute('aria-label','ที่พักถัดไป');foot.append(prev,info,next);
  function mark(){pins.forEach((b,k)=>{const on=k===all[at].pin;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});info.textContent='ที่พัก '+(at+1)+' จาก '+all.length;prev.disabled=!at;next.disabled=at===all.length-1}
  function go(i,jump){at=spot=Math.max(0,Math.min(all.length-1,i));mark();strip.scrollTo({left:at*strip.clientWidth,behavior:jump||matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}
@@ -172,13 +173,15 @@ function pass(soon,now,badge,small,title){
  if(soon[0]){t.append(el('small','เที่ยวบินถัดไป · อีก '+left(soon[0].at-now)));soon.filter(x=>x.date===soon[0].date).forEach(f=>{t.append(el('div',f.code+' '+f.from+' → '+f.to,'passfly'),el('p',f.day+' ออก '+f.time+' (เวลา'+({'+07':'ไทย','+08':'ไทเป','+09':'ญี่ปุ่น'})[f.zone.slice(3,6)]+') · '+f.who.split(' · ')[0]))})}
  t.append(button('ดูตั๋วและกระเป๋า',()=>walletGo('transport','flights')));c.append(pic,t);return c}
 function home(){
- document.getElementById('tripnow')?.remove();
- const grid=document.getElementById('walletgrid'),bar=document.querySelector('meta[name=theme-color]'),intro=document.querySelector('.wallet-home-intro');if(intro)intro.hidden=trip==='japan';if(bar)bar.content=trip==='japan'?'#ffd23f':'#f4e1fa';if(trip!=='japan'||!grid)return;
+ if(JJKPlay.wiping()&&document.getElementById('tripnow'))return;
+ document.getElementById('tripnow')?.remove();JJKPlay.paint();
+ const grid=document.getElementById('walletgrid'),bar=document.querySelector('meta[name=theme-color]'),intro=document.querySelector('.wallet-home-intro');if(intro)intro.hidden=trip==='japan';if(bar&&trip!=='japan')bar.content='#f4e1fa';if(trip!=='japan'||!grid)return;
  const START='2027-01-07',END='2027-01-22',now=Date.now(),bkk=dateKey(now,'Asia/Bangkok'),tz=bkk<=START?'Asia/Bangkok':'Asia/Tokyo',today=dateKey(now,tz),clock=new Intl.DateTimeFormat('en-GB',{timeZone:tz,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(now);
- const before=today<START,after=today>END,day=before?START:today,box=el('div');box.id='tripnow';
+ const before=today<START,after=today>END,day=before?START:today,box=el('div');box.id='tripnow';box.append(JJKPlay.scene());
  const days=Math.round((Date.parse(START)-Date.parse(today))/864e5),nth=1-days;
  if(after){const hero=el('section',null,'nowhero'),cap=el('div');cap.append(el('span','💙 ขอบคุณสำหรับทริปนี้'),el('h2','จบทริปฮอกไกโดแล้ว'));hero.append(cap);box.append(hero,button('📖 เปิดอ่านไดอารี่',()=>JJKDiary.read()),button('📸 เปิดความทรงจำ',()=>walletGo('memory')));grid.before(box);return}
  grid.before(box);
+ const fly=JJKFun.flightCard();if(fly)box.append(fly);
  const stamp=before?null:JJKStamps.home();if(stamp)box.append(stamp);
  const card=(tone,head,main,sub,...acts)=>{const c=el('section',null,'nowcard '+tone);c.append(el('small',head),el('strong',main));if(sub)c.append(el('p',sub));if(acts.length){const r=el('div',null,'pinrow');r.append(...acts);c.append(r)}box.append(c)};
  const pin=(label,url)=>{const a=out(label,url);a.className='button';return a};
@@ -292,6 +295,7 @@ function ski(view){
   button('🎡 ไปติ๊กลานที่อยากไป',()=>walletGo('plan','places')),el('p','ราคาเช็ก 29 ธ.ค. 2026 จากเว็บของลานและร้าน ยกเว้นที่บอกไว้ หิมะยังไม่เต็ม บางเส้นทางยังปิด เช็กเว็บลานเช้าวันที่จะไป','muted'));calc();view.append(s)}
 // ใช้กับสมุดตราประทับ: ชื่อโรงแรมมาจากชีตเท่านั้น คนที่ไม่ได้เข้าจากลิงก์ครอบครัวเห็นแค่เมือง
 const nights=()=>{const at=d=>STAY.filter(x=>x[0]<=d).pop()?.[1]||'',h=cfg?list('hotels').filter(x=>x.from&&x.to>x.from&&x.from<'2027-01-22'):[];return h.length?h.map(x=>({from:x.from,to:x.to,name:x.name,city:at(x.from),url:map(x.name,x.address)})).sort((a,b)=>a.from.localeCompare(b.from)):STAY.slice(0,-1).map(([from,city],i)=>({from,to:STAY[i+1][0],name:'',city})).filter(x=>x.city)};
-const foods=()=>{const town=x=>{const z=ZONES.find(z=>z[0]===x.near)?.[0].replace('ที่พัก','');return z==='Lanshan Hotel'||x.city==='ยูนิ'?'นากานุมะ':z||x.city||'เมืองอื่น'},have=new Set(FOOD.map(x=>x.name.toLowerCase()));return[...FOOD,...list('food').filter(x=>!have.has(x.name.toLowerCase()))].map(x=>({name:x.name,type:x.type||'ร้านอาหาร',zone:town(x),url:pinOf(x)}))};
-return{ski,notes,nights,foods,map,out,plan:()=>list('plan'),linked:()=>!!cfg,post,day,flights,transport,hotels,dining,places,settings,home};
+const foods=()=>{const town=x=>{const z=ZONES.find(z=>z[0]===x.near)?.[0].replace('ที่พัก','');return z==='Lanshan Hotel'||x.city==='ยูนิ'?'นากานุมะ':z||x.city||'เมืองอื่น'},have=new Set(FOOD.map(x=>x.name.toLowerCase()));return[...FOOD,...list('food').filter(x=>!have.has(x.name.toLowerCase()))].map(x=>({name:x.name,type:x.type||'ร้านอาหาร',zone:town(x),note:x.note||'',url:pinOf(x)}))};
+const spots=()=>{const v=picks();return[...PLACES.map(x=>({city:x[0],name:x[1],time:x[5]||x[4],url:map(x[2])})),...v.own.map(x=>({...x,time:'',url:map(x.name,/^ไอเดีย/.test(x.city)?'Hokkaido':x.city)}))].map(x=>({...x,on:v.on.includes(pid(x))}))};
+return{ski,notes,nights,foods,spots,flights,map,out,plan:()=>list('plan'),linked:()=>!!cfg,post,day,flights,transport,hotels,dining,places,settings,home};
 })();

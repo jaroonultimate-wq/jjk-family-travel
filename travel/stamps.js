@@ -117,7 +117,7 @@ function draw(){
  const rows=food.filter(x=>x.city===zone).sort((p,q)=>(got(q.id)?1:0)-(got(p.id)?1:0));page.append(head('ร้านอาหาร',count(a,'food')),chips,grid(more?rows:rows.slice(0,6),1));
  if(rows.length>6){const b=button(more?'ย่อรายการ':'ดูอีก '+(rows.length-6)+' ร้าน',()=>{more=!more;draw()});b.className='stmore';page.append(b)}
  root.append(page,el('p','พิกัดร้าน: Overture Maps · ตำแหน่งของคุณไม่ถูกบันทึกหรือส่งออกจากเครื่องนี้','stsum'));chips.scrollLeft=keep}
-function refresh(){draw();if(trip==='japan'&&!document.getElementById('walletdash').hidden)JJKSync.home()}
+function refresh(){draw();JJKFun.globes();if(trip==='japan'&&!document.getElementById('walletdash').hidden)JJKSync.home()}
 function open(x){
  const d=JJKDiary.sheet('stcard',x.name);let change=false,pick='';
  const kind={city:'เมือง',hotel:'โรงแรม',food:'ร้านอาหาร'}[x.kind],t=today(),map=()=>{const a=JJKSync.out('ดูแผนที่',x.url);a.className='stq';return a};
@@ -141,6 +141,7 @@ function press(x,date,how){
  ink.append(art(x,date,true));pad.append(ink,tool);msg.append(el('h3',x.name),el('p',trying?'นี่คือการลองประทับ ยังไม่บันทึกลงสมุด':nice(date)+' 2027 · ดวงที่ '+count(a)[0]+' จาก '+count(a)[1]));
  if(!kept)msg.append(el('p','พื้นที่ในเครื่องไม่พอ ตรานี้อาจหายเมื่อปิดแอป','bagwarn'));
  if(win){const b=el('div',null,'stwin'),t=el('div','ได้เหรียญใหม่');t.append(el('b',win.n));b.append(medal(true,win.s),t);msg.append(b)}
+ if(x.kind==='city'&&!trying)msg.append(el('p','ได้ลูกแก้วหิมะ'+x.city+'แล้ว ดูได้ในมุมสนุก'));
  const acts=el('div',null,'stacts'),done=button(trying?'ปิด':'ดูในสมุด',()=>{d.close();if(!trying)show()});done.className='stp';acts.append(done);
  if(!trying){const c=JJKDiary.picker('เพิ่มรูปคู่ตรา',{id:'s|'+x.id,title:x.name.slice(0,60),city:x.city,date}),old=c.onclick;c.className='stw';c.onclick=e=>{d.close();old.call(c,e)};acts.append(c)}
  msg.append(acts);wrap.append(pad,msg);d.append(wrap);d.addEventListener('close',refresh);
@@ -156,5 +157,5 @@ function show(){view='book';JJKDiary.tab('stamps');walletGo('memory','diary')}
 const wake=()=>{if(document.hidden)return;locate(false);if(Date.now()-last>1e4)sync()};
 addEventListener('load',()=>{sync();locate(false)});document.addEventListener('visibilitychange',wake);addEventListener('online',()=>sync());addEventListener('offline',()=>note());
 setInterval(()=>{if(document.hidden||trip!=='japan')return;locate(false);if(root?.offsetParent||book.wait.length)sync()},9e4);
-return{panel,home,draw,show,progress:()=>count(all())};
+return{panel,home,draw,show,date:id=>got(id)?.date,medals:()=>awards(all()),progress:()=>count(all())};
 })();

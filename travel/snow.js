@@ -29,7 +29,7 @@ function scene(){
  stop();sky.hidden=!fall;if(fall&&!document.hidden){size();const n=Math.round([0,46,80,120][level]*Math.min(innerWidth/390,2));flakes=Array.from({length:n},()=>flake(Math.random()*innerHeight));last=performance.now();raf=requestAnimationFrame(frame)}
  chip.hidden=!on;chip.replaceChildren();const s=document.createElement('span');s.textContent=!w?'ยังไม่มีข้อมูลอากาศตอนนี้':level?w.city+' หิมะกำลังตก'+(level===3?'หนัก':'')+' '+Math.round(w.temp)+'°C':w.city+' '+words(w.code)+' '+Math.round(w.temp)+'°C';chip.append(s);
  if(level&&!calm.matches){const b=document.createElement('button');b.type='button';b.textContent=off?'เปิดหิมะตก':'หยุดหิมะตก';b.onclick=()=>{put(OFF,off?0:1);scene();chip.querySelector('button')?.focus()};chip.append(b)}
- document.getElementById('walletdash').prepend(chip);caps()}
+ document.getElementById('walletdash').prepend(chip);caps();JJKPlay.paint()}
 // กองหิมะบนไอคอน: [เริ่ม, จบ, ความสูง] ตามรูปทรงของไอคอนแต่ละแบบ
 const TOP={today:[2.5,21.5,5],hotels:[8.5,20.5,9],'trip-checklist':[4.5,19.5,4],split:[2.5,21.5,6],emergency:[8.5,15.5,3],more:[3.5,10.5,4,13.5,20.5,4],'japan-clothes':[7.5,16.5,3],places:[7.5,16.5,3.4],memory:[7.5,16.5,4],passport:[3.5,20.5,3],dining:[3,11,3.4,15,19,3.4],flights:[13,22.5,3.2],settings:[8,16,4]};
 const pile=(a,b,y)=>{const w=b-a,x=k=>(a+w*k).toFixed(1),h=Math.min(2.6,w*.24);return`M${a} ${y+.6}C${a} ${y-h*.7} ${x(.18)} ${y-h} ${x(.3)} ${y-h*.8}C${x(.42)} ${y-h*1.5} ${x(.62)} ${y-h*1.4} ${x(.7)} ${y-h*.8}C${x(.85)} ${y-h} ${b} ${y-h*.6} ${b} ${y+.6}C${b} ${y+2} ${x(.86)} ${y+2} ${x(.8)} ${y+1}C${x(.72)} ${y+3} ${x(.58)} ${y+3} ${x(.52)} ${y+1.1}C${x(.42)} ${y+2.3} ${x(.32)} ${y+2.2} ${x(.26)} ${y+1}C${x(.18)} ${y+2.4} ${a} ${y+2.2} ${a} ${y+.6}z`};
@@ -40,5 +40,5 @@ addEventListener('resize',()=>{if(raf)size()});calm.addEventListener?.('change',
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();else{scene();tick()}});
 setInterval(()=>{if(!document.hidden)tick()},6e4);
 addEventListener('load',()=>{scene();tick()});
-return{scene,refresh:()=>{scene();tick()}};
+return{where:area,now:valid,scene,refresh:()=>{scene();tick()}};
 })();
