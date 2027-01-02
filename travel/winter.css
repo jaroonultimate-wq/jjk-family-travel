@@ -240,3 +240,7 @@ body[data-trip=japan] #view .grabrow button{margin:0;flex:none;background:#12355
 .grabkind{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
 body[data-trip=japan] #view .grabkind button{margin:0;min-height:46px;background:#fff;border:1px solid #b9c6d6;color:#12355f}
 body[data-trip=japan] #view .grabkind button[aria-pressed=true]{background:#1d4f91;color:#fff;border-color:#1d4f91}
+/* รอบทดสอบแอป */
+#usehome{margin-top:16px}body[data-trip=japan] #usehome>button{width:100%;min-height:46px;margin:0;background:#fff;border:1px solid #b9c6d6;color:#12355f}
+.usenote{background:#fff8d9;border:2px solid #ffd23f;border-radius:20px;padding:14px;margin-bottom:12px}.usenote p{margin:6px 0}body[data-trip=japan] .usenote .pinrow button{margin:0;background:#fff;border:1px solid #b9c6d6;color:#12355f}body[data-trip=japan] .usenote .pinrow button:first-child{background:#12355f;color:#fff}
+#feedback textarea{width:100%;margin:8px 0}body[data-trip=japan] #view #feedback .grabsave{width:100%;margin:4px 0 0;min-height:50px;background:#c9213a;color:#fff}.useswitch{display:flex;gap:10px;align-items:center;min-height:46px;margin-top:10px}.useswitch input{width:22px;height:22px;flex:none}
